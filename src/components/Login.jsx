@@ -1,158 +1,71 @@
-
-
-import { useContext, useState } from "react";
-import { AuthContext } from "../providers/AuthProvider";
+// ============================================================
+// Login page
+// ============================================================
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../providers/AuthProvider";
 
 const Login = () => {
-
-  const { signInUser, signInWithGoogle, signInWithGithub } =
-    useContext(AuthContext);
-
-
+  const { signInUser, signInWithGoogle, signInWithGithub } = useAuth();
   const navigate = useNavigate();
-
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    const email = e.target.email.value;
+    const email    = e.target.email.value.trim();
     const password = e.target.password.value;
-    setError("");
 
-    signInUser(email, password)
-      .then((result) => {
-        console.log("Logged in:", result.user);
-        navigate("/"); 
-      })
-      .catch((error) => {
-        console.error("Error:", error.message);
-        setError(error.message);
-      });
+    setError(""); setLoading(true);
+    try {
+      await signInUser(email, password);
+      navigate("/dashboard");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
-
-  const handleGoogleLogin = () => {
+  const handleOAuth = (fn) => async () => {
     setError("");
-    signInWithGoogle()
-      .then((result) => {
-        console.log("Google login:", result.user);
-        navigate("/"); 
-      })
-      .catch((error) => {
-        console.error("Error:", error.message);
-        setError(error.message);
-      });
-  };
-
-  
-  const handleGithubLogin = () => {
-    setError("");
-    signInWithGithub()
-      .then((result) => {
-        console.log("GitHub login:", result.user);
-        navigate("/"); 
-      })
-      .catch((error) => {
-        console.error("Error:", error.message);
-        setError(error.message);
-      });
+    try { await fn(); navigate("/dashboard"); }
+    catch (err) { setError(err.message); }
   };
 
   return (
-    <div style={{ maxWidth: "400px", margin: "50px auto", padding: "20px" }}>
-      <h2>Login</h2>
+    <div className="page page-narrow">
+      <div className="auth-card">
+        <h2>Welcome back</h2>
+        <p className="subtitle">Log in to continue your study plans.</p>
 
-   
-      <form onSubmit={handleLogin}>
-        <div style={{ marginBottom: "15px" }}>
-          <label>Email:</label>
-          <br />
-          <input
-            type="email"
-            name="email"
-            placeholder="Enter your email"
-            required
-            style={{ width: "100%", padding: "8px", marginTop: "5px" }}
-          />
-        </div>
+        {error && <p className="error-box">{error}</p>}
 
-        <div style={{ marginBottom: "15px" }}>
-          <label>Password:</label>
-          <br />
-          <input
-            type="password"
-            name="password"
-            placeholder="Enter your password"
-            required
-            style={{ width: "100%", padding: "8px", marginTop: "5px" }}
-          />
-        </div>
+        <form onSubmit={handleLogin}>
+          <label className="form-label">Email</label>
+          <input className="form-input" name="email" type="email" placeholder="you@example.com" required />
 
-        <button
-          type="submit"
-          style={{
-            width: "100%",
-            padding: "10px",
-            backgroundColor: "#000000",
-            color: "white",
-            border: "none",
-            cursor: "pointer",
-            fontSize: "16px",
-          }}
-        >
-          Login with Email
+          <label className="form-label">Password</label>
+          <input className="form-input" name="password" type="password" placeholder="Your password" required />
+
+          <button className="btn btn-primary btn-full" type="submit" disabled={loading}>
+            {loading ? "Logging in…" : "Log in"}
+          </button>
+        </form>
+
+        <div className="divider">OR</div>
+
+        <button className="btn btn-outline btn-full" onClick={handleOAuth(signInWithGoogle)}>
+          Continue with Google
         </button>
-      </form>
+        <button className="btn btn-outline btn-full" style={{ marginTop: "8px" }} onClick={handleOAuth(signInWithGithub)}>
+          Continue with GitHub
+        </button>
 
-  
-      <div style={{ textAlign: "center", margin: "20px 0" }}>
-        <hr />
-        <span style={{ position: "relative", top: "-12px", background: "white", padding: "0 10px" }}>
-          OR
-        </span>
+        <p className="auth-footer">
+          New here? <Link to="/register">Create an account</Link>
+        </p>
       </div>
-
-     
-      <button
-        onClick={handleGoogleLogin}
-        style={{
-          width: "100%",
-          padding: "10px",
-          backgroundColor: "#080808",
-          color: "white",
-          border: "none",
-          cursor: "pointer",
-          fontSize: "16px",
-          marginBottom: "10px",
-        }}
-      >
-         Login with Google
-      </button>
-
-
-      <button
-        onClick={handleGithubLogin}
-        style={{
-          width: "100%",
-          padding: "10px",
-          backgroundColor: "#242222",
-          color: "white",
-          border: "none",
-          cursor: "pointer",
-          fontSize: "16px",
-        }}
-      >
-         Login with GitHub
-      </button>
-
-      
-      {error && <p style={{ color: "red", marginTop: "10px" }}>{error}</p>}
-
-    
-      <p style={{ marginTop: "15px" }}>
-        New here? <Link to="/register">Create an account</Link>
-      </p>
     </div>
   );
 };

@@ -1,10 +1,12 @@
 import express from "express";
 import User from "../models/User.js";
+import { authMiddleware } from "../middleware/authMiddleware.js";
+import { signToken } from "../controllers/authController.js";
 
 const router = express.Router();
 
-// POST /api/users/sync — Firebase login-er por user ke MongoDB te save/update
-router.post("/sync", async (req, res) => {
+// POST /api/users/sync — Firebase/OAuth login-er por user ke MongoDB te save/update + JWT return
+router.post("/sync", async (req, res, next) => {
   try {
     const { uid, email, name } = req.body;
 
@@ -12,30 +14,48 @@ router.post("/sync", async (req, res) => {
       return res.status(400).json({ message: "uid, email, and name are required" });
     }
 
-    // upsert: thakle update korbe, na thakle create korbe
-    const user = await User.findOneAndUpdate(
-      { uid },
-      { uid, email, name },
-      { upsert: true, new: true, runValidators: true }
-    );
+    const normalizedEmail = email.trim().toLowerCase();
 
-    res.status(200).json({ message: "User synced successfully", user });
+    // Match by uid or email so OAuth and JWT accounts stay unified
+    let user = await User.findOne({
+      $or: [{ uid }, { email: normalizedEmail }],
+    });
+
+    if (user) {
+      user.uid = uid;
+      user.name = name.trim();
+      await user.save();
+    } else {
+      user = await User.create({
+        uid,
+        email: normalizedEmail,
+        name: name.trim(),
+        role: "user",
+      });
+    }
+
+    const token = signToken(user);
+
+    res.status(200).json({
+      message: "User synced successfully",
+      token,
+      user: {
+        id: user._id,
+        uid: user.uid,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
+    });
   } catch (error) {
-    console.error("User sync error:", error.message);
-    res.status(500).json({ message: "Server error", error: error.message });
+    next(error);
   }
 });
 
-// GET /api/users/me — logged-in user-er info pawa
-router.get("/me", async (req, res) => {
+// GET /api/users/me — logged-in user-er info pawa (JWT protected)
+router.get("/me", authMiddleware, async (req, res, next) => {
   try {
-    const uid = req.headers["x-user-uid"];
-
-    if (!uid) {
-      return res.status(401).json({ message: "x-user-uid header is required" });
-    }
-
-    const user = await User.findOne({ uid });
+    const user = await User.findById(req.user.id);
 
     if (!user) {
       return res.status(404).json({ message: "User not found" });
@@ -43,27 +63,21 @@ router.get("/me", async (req, res) => {
 
     res.status(200).json(user);
   } catch (error) {
-    console.error("Get user error:", error.message);
-    res.status(500).json({ message: "Server error", error: error.message });
+    next(error);
   }
 });
 
-// PUT /api/users/me/fcm-token — notification token save kora
-router.put("/me/fcm-token", async (req, res) => {
+// PUT /api/users/me/fcm-token — notification token save kora (JWT protected)
+router.put("/me/fcm-token", authMiddleware, async (req, res, next) => {
   try {
-    const uid = req.headers["x-user-uid"];
     const { fcmToken } = req.body;
-
-    if (!uid) {
-      return res.status(401).json({ message: "x-user-uid header is required" });
-    }
 
     if (!fcmToken) {
       return res.status(400).json({ message: "fcmToken is required" });
     }
 
-    const user = await User.findOneAndUpdate(
-      { uid },
+    const user = await User.findByIdAndUpdate(
+      req.user.id,
       { fcmToken },
       { new: true }
     );
@@ -74,8 +88,7 @@ router.put("/me/fcm-token", async (req, res) => {
 
     res.status(200).json({ message: "FCM token updated", user });
   } catch (error) {
-    console.error("FCM token update error:", error.message);
-    res.status(500).json({ message: "Server error", error: error.message });
+    next(error);
   }
 });
 

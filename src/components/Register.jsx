@@ -1,103 +1,76 @@
-
-
-import { useContext, useState } from "react";
-import { AuthContext } from "../providers/AuthProvider";
-import { Link } from "react-router-dom";
+// ============================================================
+// Register page – uses backend register + Firebase create
+// ============================================================
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../providers/AuthProvider";
 
 const Register = () => {
- 
-  const { createUser } = useContext(AuthContext);
-
+  const { createUser, signInWithGoogle, signInWithGithub } = useAuth();
+  const navigate = useNavigate();
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  
-  const handleRegister = (e) => {
-    
+  const handleRegister = async (e) => {
     e.preventDefault();
-
-    const email = e.target.email.value;
+    const name     = e.target.name.value.trim();
+    const email    = e.target.email.value.trim();
     const password = e.target.password.value;
+    if (password.length < 6) { setError("Password must be at least 6 characters."); return; }
 
-    
-    setError("");
-    setSuccess("");
-
- 
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters");
-      return;
+    setError(""); setLoading(true);
+    try {
+      await createUser(name, email, password);
+      navigate("/dashboard");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
     }
+  };
 
-   
-    createUser(email, password)
-      .then((result) => {
-        console.log("User created:", result.user);
-        setSuccess("Account created successfully! 🎉");
-        e.target.reset();
-      })
-      .catch((error) => {
-        console.error("Error:", error.message);
-        setError(error.message);
-      });
+  const handleOAuth = (fn) => async () => {
+    setError("");
+    try { await fn(); navigate("/dashboard"); }
+    catch (err) { setError(err.message); }
   };
 
   return (
-    <div style={{ maxWidth: "400px", margin: "50px auto", padding: "20px" }}>
-      <h2>Register / Sign Up</h2>
+    <div className="page page-narrow">
+      <div className="auth-card">
+        <h2>Create Account</h2>
+        <p className="subtitle">Join PaperZen and start reading smarter.</p>
 
-      <form onSubmit={handleRegister}>
-      
-        <div style={{ marginBottom: "15px" }}>
-          <label>Email:</label>
-          <br />
-          <input
-            type="email"
-            name="email"
-            placeholder="Enter your email"
-            required
-            style={{ width: "100%", padding: "8px", marginTop: "5px" }}
-          />
-        </div>
+        {error && <p className="error-box">{error}</p>}
 
-      
-        <div style={{ marginBottom: "15px" }}>
-          <label>Password:</label>
-          <br />
-          <input
-            type="password"
-            name="password"
-            placeholder="Enter password (min 6 chars)"
-            required
-            style={{ width: "100%", padding: "8px", marginTop: "5px" }}
-          />
-        </div>
+        <form onSubmit={handleRegister}>
+          <label className="form-label">Name</label>
+          <input className="form-input" name="name" type="text" placeholder="Your name" required />
 
-   
-        <button
-          type="submit"
-          style={{
-            width: "100%",
-            padding: "10px",
-            backgroundColor: "#161616",
-            color: "white",
-            border: "none",
-            cursor: "pointer",
-            fontSize: "16px",
-          }}
-        >
-          Register
+          <label className="form-label">Email</label>
+          <input className="form-input" name="email" type="email" placeholder="you@example.com" required />
+
+          <label className="form-label">Password</label>
+          <input className="form-input" name="password" type="password" placeholder="Min 6 characters" required />
+
+          <button className="btn btn-primary btn-full" type="submit" disabled={loading}>
+            {loading ? "Creating account…" : "Create Account"}
+          </button>
+        </form>
+
+        <div className="divider">OR</div>
+
+        <button className="btn btn-outline btn-full" onClick={handleOAuth(signInWithGoogle)}>
+          Continue with Google
         </button>
-      </form>
+        <button className="btn btn-outline btn-full" style={{ marginTop: "8px" }} onClick={handleOAuth(signInWithGithub)}>
+          Continue with GitHub
+        </button>
 
-
-      {error && <p style={{ color: "red", marginTop: "10px" }}>{error}</p>}
-      {success && <p style={{ color: "green", marginTop: "10px" }}>{success}</p>}
-
-    
-      <p style={{ marginTop: "15px" }}>
-        Already have an account? <Link to="/login">Login here</Link>
-      </p>
+        <p className="auth-footer">
+          Already have an account? <Link to="/login">Log in</Link>
+        </p>
+      </div>
     </div>
   );
 };

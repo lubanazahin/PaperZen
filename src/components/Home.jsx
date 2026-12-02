@@ -1,68 +1,45 @@
-// ============================================
-// Home Component (Profile Page)
-// ============================================
-// Shows user info after login
-// Logout button is also here
-
-import { useContext } from "react";
-import { AuthContext } from "../providers/AuthProvider";
+// ============================================================
+// Home – landing page (redirects logged-in users to dashboard)
+// ============================================================
+import { Link, useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import { useAuth } from "../providers/AuthProvider";
 
 const Home = () => {
-  // Get user info & logOut function from AuthContext
-  const { user, logOut } = useContext(AuthContext);
+  const { isLoggedIn, loading } = useAuth();
+  const navigate = useNavigate();
 
-  // Logout handler
-  const handleLogout = () => {
-    logOut()
-      .then(() => {
-        console.log("User logged out successfully");
-      })
-      .catch((error) => {
-        console.error("Logout error:", error.message);
-      });
-  };
+  useEffect(() => {
+    if (!loading && isLoggedIn) navigate("/dashboard");
+  }, [isLoggedIn, loading]);
 
   return (
-    <div style={{ maxWidth: "600px", margin: "50px auto", padding: "20px", textAlign: "center" }}>
-      <h2>Welcome to Home Page!</h2>
-
-   
-      {user ? (
-        <div>
-          <h3>User Profile</h3>
-
-          {/* User's photo (available when logged in via Google/GitHub) */}
-          {user.photoURL && (
-            <img
-              src={user.photoURL}
-              alt="Profile"
-              style={{ width: "100px", height: "100px", borderRadius: "50%" }}
-            />
-          )}
-
-          <p><strong>Name:</strong> {user.displayName || "Not provided"}</p>
-          <p><strong>Email:</strong> {user.email}</p>
-          <p><strong>Email Verified:</strong> {user.emailVerified ? "Yes ✅" : "No ❌"}</p>
-
-          {/* Logout Button */}
-          <button
-            onClick={handleLogout}
-            style={{
-              padding: "10px 20px",
-              backgroundColor: "#f44336",
-              color: "white",
-              border: "none",
-              cursor: "pointer",
-              fontSize: "16px",
-              marginTop: "20px",
-            }}
-          >
-            Logout
-          </button>
+    <div className="landing">
+      <div className="landing-hero">
+        <h1 className="hero-title">📖 PaperZen</h1>
+        <p className="hero-subtitle">
+          Upload a PDF. Get a smart study plan. Learn at your own pace — with AI-generated notes & daily reminders.
+        </p>
+        <div className="hero-cta">
+          <Link to="/register" className="btn btn-primary btn-lg">Get Started Free</Link>
+          <Link to="/login"    className="btn btn-outline btn-lg">Log In</Link>
         </div>
-      ) : (
-        <p>Please login to see your profile.</p>
-      )}
+      </div>
+
+      <div className="feature-grid">
+        {[
+          { icon: "📄", title: "Smart PDF Splitting", desc: "Pages divided into daily portions based on word count — no guesswork." },
+          { icon: "🤖", title: "AI Study Notes",      desc: "Key points, term definitions, and review questions — generated automatically." },
+          { icon: "🔥", title: "Streak Tracking",     desc: "Stay consistent. Build your reading streak day by day." },
+          { icon: "🔔", title: "Push Reminders",      desc: "Opt-in notifications remind you exactly when it's study time." },
+        ].map((f) => (
+          <div key={f.title} className="feature-card">
+            <div className="feature-icon">{f.icon}</div>
+            <h3>{f.title}</h3>
+            <p>{f.desc}</p>
+          </div>
+        ))}
+      </div>
     </div>
   );
 };

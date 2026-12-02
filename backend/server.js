@@ -1,19 +1,25 @@
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
 import connectDB from "./config/db.js";
+import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import planRoutes from "./routes/planRoutes.js";
+import dayRoutes from "./routes/dayRoutes.js";
+import pushRoutes from "./routes/pushRoutes.js";
+import cronRoutes from "./routes/cronRoutes.js";
 
 // Load environment variables (.env)
 try {
   process.loadEnvFile();
 } catch {
-  // If .env is not present, use defaults
+  // Silently continue if .env is absent (e.g. production env vars injected externally)
 }
 
 const app = express();
 
-// Middleware
+// Security & parsing middleware
+app.use(helmet());
 app.use(cors());
 app.use(express.json());
 
@@ -21,12 +27,25 @@ app.use(express.json());
 connectDB();
 
 // Routes
+app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/plans", planRoutes);
+app.use("/api/days", dayRoutes);
+app.use("/api/push", pushRoutes);
+app.use("/api/cron", cronRoutes);
 
 // Health check
-app.get("/", (req, res) => {
-  res.json({ message: "PaperZen API is running" });
+app.get("/", (_req, res) => {
+  res.json({ message: "PaperZen API is running 🚀" });
+});
+
+// Global error handler — MUST be last middleware (4 params)
+app.use((err, _req, res, _next) => {
+  console.error("Unhandled Error:", err.message);
+  const status = err.statusCode || 500;
+  res.status(status).json({
+    message: status === 500 ? "Internal server error" : err.message,
+  });
 });
 
 const PORT = process.env.PORT || 5000;

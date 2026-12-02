@@ -10,10 +10,11 @@ const planSchema = new mongoose.Schema(
     title: {
       type: String,
       required: true,
+      trim: true,
     },
     fileUrl: {
       type: String,
-      required: true,
+      default: "",
     },
     totalPages: {
       type: Number,
@@ -26,6 +27,22 @@ const planSchema = new mongoose.Schema(
     startDate: {
       type: Date,
       required: true,
+    },
+    endDate: {
+      type: Date,
+      default: null,
+    },
+    notifyTime: {
+      type: String,
+      default: "08:30",
+    },
+    timezone: {
+      type: String,
+      default: "Asia/Dhaka",
+    },
+    lowTimeMode: {
+      type: Boolean,
+      default: false,
     },
     studyTimes: [
       {

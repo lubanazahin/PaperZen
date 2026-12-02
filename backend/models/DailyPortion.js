@@ -23,8 +23,21 @@ const dailyPortionSchema = new mongoose.Schema(
       type: Number,
       required: true,
     },
+    extractedText: {
+      type: String,
+      default: "",
+    },
+    notesStatus: {
+      type: String,
+      enum: ["pending", "ready", "failed"],
+      default: "pending",
+    },
     scheduledTime: {
       type: String, // e.g. "09:00"
+      default: null,
+    },
+    notifiedAt: {
+      type: Date,
       default: null,
     },
     actualStartTime: {
@@ -36,7 +49,7 @@ const dailyPortionSchema = new mongoose.Schema(
       default: null,
     },
     durationMinutes: {
-      type: Number, // কত মিনিট পড়েছে
+      type: Number,
       default: 0,
     },
     status: {
@@ -46,6 +59,9 @@ const dailyPortionSchema = new mongoose.Schema(
     },
     notes: {
       summary: { type: String, default: "" },
+      keyPoints: [{ type: String }],
+      terms: [{ type: String }],
+      questions: [{ type: String }],
       concepts: [{ type: String }],
       examples: [{ type: String }],
     },
@@ -54,6 +70,8 @@ const dailyPortionSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+dailyPortionSchema.index({ planId: 1, dayNumber: 1 });
 
 const DailyPortion = mongoose.model("DailyPortion", dailyPortionSchema);
 export default DailyPortion;

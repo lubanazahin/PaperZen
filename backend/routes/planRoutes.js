@@ -1,176 +1,41 @@
 import express from "express";
-import Plan from "../models/Plan.js";
-import DailyPortion from "../models/DailyPortion.js";
+import rateLimit from "express-rate-limit";
+import { authMiddleware } from "../middleware/authMiddleware.js";
+import { uploadPdf } from "../middleware/upload.js";
+import { validate } from "../middleware/validate.js";
+import { createPlanSchema, updatePlanSchema } from "../middleware/schemas.js";
+import {
+  createPlan,
+  getPlans,
+  getPlanById,
+  getDaysForPlan,
+  getTodayPortion,
+  updatePlan,
+  redistributePlan,
+  deletePlan,
+} from "../controllers/planController.js";
 
 const router = express.Router();
 
-// POST /api/plans — নতুন plan তৈরি + automatic DailyPortions generate
-router.post("/", async (req, res) => {
-  try {
-    const uid = req.headers["x-user-uid"];
-
-    if (!uid) {
-      return res.status(401).json({ message: "x-user-uid header is required" });
-    }
-
-    const { title, fileUrl, totalPages, daysToFinish, startDate, studyTimes } =
-      req.body;
-
-    if (!title || !fileUrl || !totalPages || !daysToFinish || !startDate) {
-      return res.status(400).json({
-        message: "title, fileUrl, totalPages, daysToFinish, startDate are required",
-      });
-    }
-
-    // Plan create
-    const plan = await Plan.create({
-      userId: uid,
-      title,
-      fileUrl,
-      totalPages,
-      daysToFinish,
-      startDate: new Date(startDate),
-      studyTimes: studyTimes || [],
-      status: "active",
-    });
-
-    // Auto-generate DailyPortions
-    const pagesPerDay = Math.ceil(totalPages / daysToFinish);
-    const portions = [];
-
-    for (let i = 0; i < daysToFinish; i++) {
-      const pageStart = i * pagesPerDay + 1;
-      const pageEnd = Math.min((i + 1) * pagesPerDay, totalPages);
-
-      // skip if pageStart already exceeds totalPages
-      if (pageStart > totalPages) break;
-
-      const portionDate = new Date(startDate);
-      portionDate.setDate(portionDate.getDate() + i);
-
-      // studyTimes theke first time ta nilam as scheduled time
-      const scheduledTime =
-        studyTimes && studyTimes.length > 0 ? studyTimes[0].time : null;
-
-      portions.push({
-        planId: plan._id,
-        dayNumber: i + 1,
-        date: portionDate,
-        pageStart,
-        pageEnd,
-        scheduledTime,
-        status: "pending",
-      });
-    }
-
-    const dailyPortions = await DailyPortion.insertMany(portions);
-
-    res.status(201).json({
-      message: "Plan created with daily portions",
-      plan,
-      dailyPortions,
-    });
-  } catch (error) {
-    console.error("Create plan error:", error.message);
-    res.status(500).json({ message: "Server error", error: error.message });
-  }
+const uploadLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many upload requests, please try again later" },
 });
 
-// GET /api/plans — user-er shob plans
-router.get("/", async (req, res) => {
-  try {
-    const uid = req.headers["x-user-uid"];
+router.use(authMiddleware);
 
-    if (!uid) {
-      return res.status(401).json({ message: "x-user-uid header is required" });
-    }
-
-    const plans = await Plan.find({ userId: uid }).sort({ createdAt: -1 });
-    res.status(200).json(plans);
-  } catch (error) {
-    console.error("Get plans error:", error.message);
-    res.status(500).json({ message: "Server error", error: error.message });
-  }
-});
-
-// GET /api/plans/:id — ekta specific plan + tar daily portions
-router.get("/:id", async (req, res) => {
-  try {
-    const uid = req.headers["x-user-uid"];
-
-    if (!uid) {
-      return res.status(401).json({ message: "x-user-uid header is required" });
-    }
-
-    const plan = await Plan.findOne({ _id: req.params.id, userId: uid });
-
-    if (!plan) {
-      return res.status(404).json({ message: "Plan not found" });
-    }
-
-    const dailyPortions = await DailyPortion.find({ planId: plan._id }).sort({
-      dayNumber: 1,
-    });
-
-    res.status(200).json({ plan, dailyPortions });
-  } catch (error) {
-    console.error("Get plan error:", error.message);
-    res.status(500).json({ message: "Server error", error: error.message });
-  }
-});
-
-// PUT /api/plans/:id — plan update (title, studyTimes, status etc.)
-router.put("/:id", async (req, res) => {
-  try {
-    const uid = req.headers["x-user-uid"];
-
-    if (!uid) {
-      return res.status(401).json({ message: "x-user-uid header is required" });
-    }
-
-    const plan = await Plan.findOneAndUpdate(
-      { _id: req.params.id, userId: uid },
-      req.body,
-      { new: true, runValidators: true }
-    );
-
-    if (!plan) {
-      return res.status(404).json({ message: "Plan not found" });
-    }
-
-    res.status(200).json({ message: "Plan updated", plan });
-  } catch (error) {
-    console.error("Update plan error:", error.message);
-    res.status(500).json({ message: "Server error", error: error.message });
-  }
-});
-
-// DELETE /api/plans/:id — plan delete + shob related DailyPortions o delete
-router.delete("/:id", async (req, res) => {
-  try {
-    const uid = req.headers["x-user-uid"];
-
-    if (!uid) {
-      return res.status(401).json({ message: "x-user-uid header is required" });
-    }
-
-    const plan = await Plan.findOneAndDelete({
-      _id: req.params.id,
-      userId: uid,
-    });
-
-    if (!plan) {
-      return res.status(404).json({ message: "Plan not found" });
-    }
-
-    // Plan er shob DailyPortions o delete koro
-    await DailyPortion.deleteMany({ planId: plan._id });
-
-    res.status(200).json({ message: "Plan and its portions deleted" });
-  } catch (error) {
-    console.error("Delete plan error:", error.message);
-    res.status(500).json({ message: "Server error", error: error.message });
-  }
-});
+// PDF upload goes through multer first (multipart), then zod validates text fields
+router.post("/", uploadLimiter, uploadPdf, validate(createPlanSchema), createPlan);
+router.get("/", getPlans);
+router.get("/:id", getPlanById);
+router.get("/:id/days", getDaysForPlan);
+router.get("/:id/today", getTodayPortion);
+router.put("/:id", validate(updatePlanSchema), updatePlan);
+router.patch("/:id", validate(updatePlanSchema), updatePlan);
+router.post("/:id/redistribute", redistributePlan);
+router.delete("/:id", deletePlan);
 
 export default router;

@@ -1,11 +1,7 @@
-// ============================================
-// AuthProvider - Authentication Context
-// ============================================
-// This is the "brain" of our app's authentication
-// All auth related logic lives here
-// Using Context API, any component can access auth data
-
-import { createContext, useEffect, useState } from "react";
+// ============================================================
+// AuthProvider – Firebase auth + backend JWT sync
+// ============================================================
+import { createContext, useContext, useEffect, useState } from "react";
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
@@ -16,75 +12,107 @@ import {
   signOut,
 } from "firebase/auth";
 import { auth } from "../firebase/firebase.config";
+import { registerUser, loginUser, syncFirebaseUser } from "../api/api";
 
-// Step 1: Create Context - this acts like a "container"
-// that we use to pass data around
 export const AuthContext = createContext(null);
 
-// Step 2: Create Google and GitHub providers
+// Convenience hook
+export const useAuth = () => useContext(AuthContext);
+
 const googleProvider = new GoogleAuthProvider();
 const githubProvider = new GithubAuthProvider();
 
+// ── helpers ──────────────────────────────────────────────────
+const saveToken = (token) => localStorage.setItem("pz_token", token);
+const clearToken = () => localStorage.removeItem("pz_token");
+
 const AuthProvider = ({ children }) => {
-  // Step 3: Maintain user state
-  const [user, setUser] = useState(null);
-  // Loading state - stays true until Firebase checks if user is logged in
+  const [user, setUser] = useState(null);       // Firebase user object
+  const [token, setToken] = useState(localStorage.getItem("pz_token"));
   const [loading, setLoading] = useState(true);
 
-  // ========== REGISTRATION ==========
-  // Create a new account with Email & Password
-  const createUser = (email, password) => {
+  // ── Email register (creates account in backend too) ────────
+  const createUser = async (name, email, password) => {
     setLoading(true);
-    return createUserWithEmailAndPassword(auth, email, password);
+    // Create in Firebase first
+    const fbResult = await createUserWithEmailAndPassword(auth, email, password);
+    // Then register in our backend
+    try {
+      const data = await registerUser(name, email, password);
+      saveToken(data.token);
+      setToken(data.token);
+    } catch (_) {
+      // Backend register can fail if user already exists; fall back to sync
+      await _syncToken(fbResult.user);
+    }
+    return fbResult;
   };
 
-  // ========== LOGIN with Email & Password ==========
-  const signInUser = (email, password) => {
+  // ── Email login ────────────────────────────────────────────
+  const signInUser = async (email, password) => {
     setLoading(true);
-    return signInWithEmailAndPassword(auth, email, password);
+    const fbResult = await signInWithEmailAndPassword(auth, email, password);
+    try {
+      const data = await loginUser(email, password);
+      saveToken(data.token);
+      setToken(data.token);
+    } catch (_) {
+      await _syncToken(fbResult.user);
+    }
+    return fbResult;
   };
 
-  // ========== LOGIN with Google ==========
-  // A Google login page will appear in a popup
-  const signInWithGoogle = () => {
+  // ── Google login ───────────────────────────────────────────
+  const signInWithGoogle = async () => {
     setLoading(true);
-    return signInWithPopup(auth, googleProvider);
+    const result = await signInWithPopup(auth, googleProvider);
+    await _syncToken(result.user);
+    return result;
   };
 
-  // ========== LOGIN with GitHub ==========
-  // A GitHub login page will appear in a popup
-  const signInWithGithub = () => {
+  // ── GitHub login ───────────────────────────────────────────
+  const signInWithGithub = async () => {
     setLoading(true);
-    return signInWithPopup(auth, githubProvider);
+    const result = await signInWithPopup(auth, githubProvider);
+    await _syncToken(result.user);
+    return result;
   };
 
-  // ========== LOGOUT ==========
-  const logOut = () => {
-    setLoading(true);
-    return signOut(auth);
+  // ── Sync firebase user → backend JWT ──────────────────────
+  const _syncToken = async (fbUser) => {
+    try {
+      const firebaseToken = await fbUser.getIdToken();
+      const data = await syncFirebaseUser(firebaseToken);
+      saveToken(data.token);
+      setToken(data.token);
+    } catch (e) {
+      console.warn("Backend sync failed:", e.message);
+    }
   };
 
-  // ========== OBSERVER ==========
-  // Set up Firebase "observer" using useEffect
-  // It continuously checks whether the user is logged in or not
-  // User stays logged in even after page refresh
+  // ── Logout ─────────────────────────────────────────────────
+  const logOut = async () => {
+    setLoading(true);
+    clearToken();
+    setToken(null);
+    await signOut(auth);
+  };
+
+  // ── Firebase observer ──────────────────────────────────────
   useEffect(() => {
-    const unSubscribe = onAuthStateChanged(auth, (currentUser) => {
-      console.log("Current User:", currentUser);
+    const unsub = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
+      if (!currentUser) { clearToken(); setToken(null); }
       setLoading(false);
     });
-
-    // Cleanup function - turn off the observer when component unmounts
-    return () => {
-      unSubscribe();
-    };
+    return unsub;
   }, []);
 
-  // Step 4: Put everything we want to share into one object
   const authInfo = {
     user,
+    token,
     loading,
+    isLoggedIn: !!token,
     createUser,
     signInUser,
     signInWithGoogle,
@@ -92,8 +120,6 @@ const AuthProvider = ({ children }) => {
     logOut,
   };
 
-  // Step 5: Wrap children components with Context.Provider
-  // Pass authInfo through the value prop
   return (
     <AuthContext.Provider value={authInfo}>
       {children}
