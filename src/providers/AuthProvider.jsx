@@ -1,7 +1,7 @@
 // ============================================================
 // AuthProvider – Firebase auth + backend JWT sync
 // ============================================================
-import { createContext, useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
@@ -13,11 +13,7 @@ import {
 } from "firebase/auth";
 import { auth } from "../firebase/firebase.config";
 import { registerUser, loginUser, syncFirebaseUser } from "../api/api";
-
-export const AuthContext = createContext(null);
-
-// Convenience hook
-export const useAuth = () => useContext(AuthContext);
+import { AuthContext } from "./auth-context";
 
 const googleProvider = new GoogleAuthProvider();
 const githubProvider = new GithubAuthProvider();
@@ -41,7 +37,7 @@ const AuthProvider = ({ children }) => {
       const data = await registerUser(name, email, password);
       saveToken(data.token);
       setToken(data.token);
-    } catch (_) {
+    } catch {
       // Backend register can fail if user already exists; fall back to sync
       await _syncToken(fbResult.user);
     }
@@ -56,7 +52,7 @@ const AuthProvider = ({ children }) => {
       const data = await loginUser(email, password);
       saveToken(data.token);
       setToken(data.token);
-    } catch (_) {
+    } catch {
       await _syncToken(fbResult.user);
     }
     return fbResult;

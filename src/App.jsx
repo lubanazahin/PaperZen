@@ -2,7 +2,7 @@
 // App.jsx – routing + private route guard
 // ============================================================
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { useAuth } from "./providers/AuthProvider";
+import { useAuth } from "./providers/auth-context";
 
 import Navbar     from "./components/Navbar";
 import Home       from "./components/Home";

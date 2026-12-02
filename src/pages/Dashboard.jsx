@@ -11,18 +11,25 @@ const Dashboard = () => {
   const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  const load = async () => {
-    try {
-      const data = await getPlans();
-      setPlans(data.plans || []);
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    let active = true;
 
-  useEffect(() => { load(); }, []);
+    getPlans()
+      .then((data) => {
+        if (!active) return;
+        setPlans(data.plans || []);
+        setLoading(false);
+      })
+      .catch((e) => {
+        if (!active) return;
+        setError(e.message);
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this plan?")) return;

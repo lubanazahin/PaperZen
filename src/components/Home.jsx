@@ -3,7 +3,7 @@
 // ============================================================
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
-import { useAuth } from "../providers/AuthProvider";
+import { useAuth } from "../providers/auth-context";
 
 const Home = () => {
   const { isLoggedIn, loading } = useAuth();
@@ -11,7 +11,7 @@ const Home = () => {
 
   useEffect(() => {
     if (!loading && isLoggedIn) navigate("/dashboard");
-  }, [isLoggedIn, loading]);
+  }, [isLoggedIn, loading, navigate]);
 
   return (
     <div className="landing">

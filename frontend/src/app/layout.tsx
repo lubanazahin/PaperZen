@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "sonner";
+import { PwaClient } from "@/components/pwa-client";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -21,7 +22,6 @@ export const metadata: Metadata = {
   description:
     "Turn any PDF into a day-by-day study roadmap with AI-generated notes, smart reminders, and quick quizzes.",
   applicationName: "PaperZen",
-  manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     title: "PaperZen",
@@ -48,6 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-slate-50 font-sans text-slate-900">
+        <PwaClient />
         {children}
         <Toaster
           position="top-center"

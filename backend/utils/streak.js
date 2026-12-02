@@ -45,7 +45,7 @@ export const calculateStreak = (
   const yesterdayKey = today.minus({ days: 1 }).toISODate();
 
   // Streak is active only if user studied today or yesterday
-  let cursor = null;
+  let cursor;
   if (uniqueDayKeys.has(todayKey)) {
     cursor = today;
   } else if (uniqueDayKeys.has(yesterdayKey)) {

@@ -3,7 +3,7 @@
 // ============================================================
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../providers/AuthProvider";
+import { useAuth } from "../providers/auth-context";
 
 const Login = () => {
   const { signInUser, signInWithGoogle, signInWithGithub } = useAuth();

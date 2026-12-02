@@ -52,8 +52,6 @@ router.post("/send-due", verifyCronSecret, async (req, res, next) => {
             return;
           }
 
-          const todayKey = now.startOf("day").toISO();
-
           // Find today's undone portion that hasn't been notified yet
           const portion = await DailyPortion.findOne({
             planId: plan._id,
