@@ -2,7 +2,7 @@
 // Navbar
 // ============================================================
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../providers/AuthProvider";
+import { useAuth } from "../providers/auth-context";
 
 const Navbar = () => {
   const { isLoggedIn, user, logOut } = useAuth();

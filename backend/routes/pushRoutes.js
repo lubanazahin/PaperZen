@@ -3,7 +3,6 @@ import { z } from "zod";
 import { authMiddleware } from "../middleware/authMiddleware.js";
 import { validate } from "../middleware/validate.js";
 import PushSubscription from "../models/PushSubscription.js";
-import User from "../models/User.js";
 
 const router = express.Router();
 

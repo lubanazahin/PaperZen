@@ -14,7 +14,7 @@ const connectDB = async () => {
       try {
         process.loadEnvFile();
       } catch {
-        
+        console.debug("No .env file found; using injected environment variables.");
       }
     }
 

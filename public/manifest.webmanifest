@@ -1,13 +1,16 @@
 {
+  "id": "/",
   "name": "PaperZen",
   "short_name": "PaperZen",
   "description": "AI-powered PDF study roadmaps, smart reminders, and quick quizzes.",
-  "start_url": "/login",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait-primary",
   "theme_color": "#2563eb",
   "background_color": "#f8fafc",
+  "categories": ["education", "productivity"],
   "icons": [
     {
       "src": "/icon-192.png",
