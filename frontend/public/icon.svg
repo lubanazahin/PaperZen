@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="PaperZen">
+  <rect width="512" height="512" rx="112" fill="#2563eb"/>
+  <path d="M136 142c0-13.3 10.7-24 24-24h74c22 0 43 8 58 23l10 10 10-10c15-15 36-23 58-23h74c13.3 0 24 10.7 24 24v228c0 13.3-10.7 24-24 24h-86c-16 0-31 6-42 17l-14 14-14-14c-11-11-26-17-42-17h-86c-13.3 0-24-10.7-24-24V142z" fill="#fff"/>
+  <path d="M256 168v214" stroke="#2563eb" stroke-width="18" stroke-linecap="round"/>
+  <path d="M170 196h52M170 238h52M170 280h52M290 196h52M290 238h52M290 280h52" stroke="#93c5fd" stroke-width="16" stroke-linecap="round"/>
+</svg>
