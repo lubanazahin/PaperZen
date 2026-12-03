@@ -1,4 +1,4 @@
-const VERSION = "paperzen-auth-v6";
+const VERSION = "paperzen-auth-v7";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 const SHELL_URLS = [
@@ -8,7 +8,6 @@ const SHELL_URLS = [
   "/manifest.webmanifest",
   "/icon-192.png",
   "/icon-512.png",
-  "/favicon.svg",
 ];
 
 async function precacheShell() {
