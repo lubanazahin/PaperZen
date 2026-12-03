@@ -4,10 +4,11 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "concurrently -n vite,api -c cyan,magenta \"vite\" \"nodemon backend/server.js\"",
+    "client": "vite",
     "server": "nodemon backend/server.js",
     "start": "node backend/server.js",
-    "start:all": "concurrently -n vite,api -c cyan,magenta \"npm run dev\" \"npm run server\"",
+    "start:all": "concurrently -n vite,api -c cyan,magenta \"vite\" \"nodemon backend/server.js\"",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"

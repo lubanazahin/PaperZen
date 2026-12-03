@@ -108,17 +108,18 @@ npm install
 Run both Vite frontend (`http://localhost:5173`) and Express backend (`http://localhost:5000`) together:
 
 ```bash
-npm run start:all
+npm run dev
 ```
 
 Other useful scripts:
 
 ```bash
-npm run dev      # Vite dev server only (proxies /api -> localhost:5000)
-npm run server   # Express backend with nodemon
-npm run build    # Production frontend build into dist/
-npm start        # Production single-origin server (serves dist/ + /api/*)
-npm run lint     # ESLint check
+npm run start:all # Same as npm run dev (Vite + Express backend)
+npm run client    # Vite dev server only (proxies /api -> localhost:5000)
+npm run server    # Express backend with nodemon
+npm run build     # Production frontend build into dist/
+npm start         # Production single-origin server (serves dist/ + /api/*)
+npm run lint      # ESLint check
 ```
 
 ---

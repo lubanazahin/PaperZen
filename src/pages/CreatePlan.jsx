@@ -61,6 +61,11 @@ const CreatePlan = () => {
     : 0;
   const sliderPercent = ((days - 1) / (30 - 1)) * 100;
 
+  const isVercelHost =
+    typeof window !== "undefined" &&
+    window.location.hostname.endsWith(".vercel.app");
+  const maxMb = isVercelHost ? 4.2 : 10;
+
   const handlePickedFile = (picked) => {
     if (!picked) return;
     const isPdf =
@@ -70,8 +75,12 @@ const CreatePlan = () => {
       setError("Please select a valid PDF file.");
       return;
     }
-    if (picked.size > 10 * 1024 * 1024) {
-      setError("PDF file size must be 10 MB or less.");
+    if (picked.size > maxMb * 1024 * 1024) {
+      setError(
+        isVercelHost
+          ? "PDF must be 4.2 MB or less on Vercel hosting (4.5 MB server limit)."
+          : "PDF file size must be 10 MB or less."
+      );
       return;
     }
     setError("");
@@ -191,7 +200,7 @@ const CreatePlan = () => {
             <span className="pz-cp-file-meta">
               {file
                 ? `${fileSizeLabel} · Ready to generate`
-                : "Click or drag & drop a PDF file (max 10 MB)"}
+                : `Click or drag & drop a PDF file (max ${isVercelHost ? "4.2 MB" : "10 MB"})`}
             </span>
           </div>
 

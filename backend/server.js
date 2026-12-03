@@ -25,6 +25,7 @@ const distDir = path.resolve(__dirname, "..", "dist");
 const distIndex = path.join(distDir, "index.html");
 
 const app = express();
+app.set("trust proxy", 1);
 
 // Security & parsing middleware (allow Firebase popups + PWA service worker)
 app.use(

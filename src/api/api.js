@@ -17,6 +17,11 @@ const headers = (extra = {}) => ({
 });
 
 const handleRes = async (res) => {
+  if (res.status === 413) {
+    throw new Error(
+      "PDF is too large for Vercel serverless (max 4.5 MB). Please compress or choose a smaller PDF."
+    );
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
   return data;

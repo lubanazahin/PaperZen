@@ -1,4 +1,4 @@
-const VERSION = "paperzen-auth-v5";
+const VERSION = "paperzen-auth-v6";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 const SHELL_URLS = [

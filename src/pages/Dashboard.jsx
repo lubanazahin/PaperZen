@@ -19,7 +19,8 @@ const Dashboard = () => {
   const [pushSupported] = useState(() => isPushSupported());
   const [pushEnabled, setPushEnabled] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
-  const { canInstall, promptInstall } = useAndroidInstall();
+  const [installHint, setInstallHint] = useState(false);
+  const { canInstall, promptInstall, standalone } = useAndroidInstall();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -77,6 +78,14 @@ const Dashboard = () => {
     }
   };
 
+  const handleInstall = async () => {
+    if (canInstall) {
+      await promptInstall();
+      return;
+    }
+    setInstallHint((prev) => !prev);
+  };
+
   if (loading) return <div className="centered"><div className="spinner" /></div>;
 
   return (
@@ -84,8 +93,8 @@ const Dashboard = () => {
       <div className="page-header">
         <h1>My Study Plans</h1>
         <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-          {canInstall && (
-            <button className="btn btn-sm btn-outline" onClick={promptInstall}>
+          {!standalone && (
+            <button className="btn btn-sm btn-outline" onClick={handleInstall}>
               Install App
             </button>
           )}
@@ -109,6 +118,12 @@ const Dashboard = () => {
           </button>
         </div>
       </div>
+
+      {installHint && (
+        <p className="error-box" style={{ marginBottom: "16px" }}>
+          To install on Android: open this site in Google Chrome, tap the 3-dot menu, and select &quot;Add to Home screen&quot; or &quot;Install app&quot;.
+        </p>
+      )}
 
       {error && <p className="error-box">{error}</p>}
 
