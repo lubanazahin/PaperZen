@@ -30,55 +30,69 @@ const AuthProvider = ({ children }) => {
   // ── Email register (creates account in backend too) ────────
   const createUser = async (name, email, password) => {
     setLoading(true);
-    // Create in Firebase first
-    const fbResult = await createUserWithEmailAndPassword(auth, email, password);
-    // Then register in our backend
     try {
       const data = await registerUser(name, email, password);
+      let fbResult;
+      try {
+        fbResult = await createUserWithEmailAndPassword(auth, email, password);
+      } catch (fbError) {
+        if (fbError.code !== "auth/email-already-in-use") throw fbError;
+        fbResult = await signInWithEmailAndPassword(auth, email, password);
+      }
       saveToken(data.token);
       setToken(data.token);
-    } catch {
-      // Backend register can fail if user already exists; fall back to sync
-      await _syncToken(fbResult.user);
+      return fbResult;
+    } finally {
+      setLoading(false);
     }
-    return fbResult;
   };
 
   // ── Email login ────────────────────────────────────────────
   const signInUser = async (email, password) => {
     setLoading(true);
-    const fbResult = await signInWithEmailAndPassword(auth, email, password);
     try {
-      const data = await loginUser(email, password);
-      saveToken(data.token);
-      setToken(data.token);
-    } catch {
-      await _syncToken(fbResult.user);
+      const fbResult = await signInWithEmailAndPassword(auth, email, password);
+      try {
+        const data = await loginUser(email, password);
+        saveToken(data.token);
+        setToken(data.token);
+      } catch {
+        await _syncToken(fbResult.user);
+      }
+      return fbResult;
+    } finally {
+      setLoading(false);
     }
-    return fbResult;
   };
 
   // ── Google login ───────────────────────────────────────────
   const signInWithGoogle = async () => {
     setLoading(true);
-    const result = await signInWithPopup(auth, googleProvider);
-    await _syncToken(result.user);
-    return result;
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      await _syncToken(result.user);
+      return result;
+    } finally {
+      setLoading(false);
+    }
   };
 
   // ── GitHub login ───────────────────────────────────────────
   const signInWithGithub = async () => {
     setLoading(true);
-    const result = await signInWithPopup(auth, githubProvider);
-    await _syncToken(result.user);
-    return result;
+    try {
+      const result = await signInWithPopup(auth, githubProvider);
+      await _syncToken(result.user);
+      return result;
+    } finally {
+      setLoading(false);
+    }
   };
 
   // ── Sync firebase user → backend JWT ──────────────────────
   const _syncToken = async (fbUser) => {
     try {
-      const firebaseToken = await fbUser.getIdToken();
-      const data = await syncFirebaseUser(firebaseToken);
+      const data = await syncFirebaseUser(fbUser);
       saveToken(data.token);
       setToken(data.token);
     } catch (e) {
@@ -89,9 +103,13 @@ const AuthProvider = ({ children }) => {
   // ── Logout ─────────────────────────────────────────────────
   const logOut = async () => {
     setLoading(true);
-    clearToken();
-    setToken(null);
-    await signOut(auth);
+    try {
+      clearToken();
+      setToken(null);
+      await signOut(auth);
+    } finally {
+      setLoading(false);
+    }
   };
 
   // ── Firebase observer ──────────────────────────────────────

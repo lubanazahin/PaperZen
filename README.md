@@ -1,197 +1,171 @@
-# 🔥 Firebase Authentication - Complete Setup Guide
+# PaperZen
 
-## Students দের জন্য Step-by-Step Guide
-
----
-
-## 📌 Part 1: Firebase Console এ কি কি করতে হবে
-
-### Step 1: Firebase Project Create করা
-1. Browser এ যাও: **https://console.firebase.google.com/**
-2. Google Account দিয়ে login করো
-3. **"Create a project"** বা **"Add project"** button এ click করো
-4. Project এর একটা নাম দাও (যেমন: `my-auth-app`)
-5. Google Analytics disable করো (এই project এ দরকার নেই) → **Continue**
-6. Project ready হলে **"Continue"** click করো
-
-### Step 2: Web App Register করা (Config পাওয়ার জন্য)
-1. Project Dashboard এ আসবে
-2. **Web icon (</>)** তে click করো (HTML tag icon)
-3. App এর নাম দাও (যেমন: `my-auth-web`)
-4. **"Register app"** click করো
-5. 🎯 **Firebase config object দেখাবে** - এটা COPY করো!
-   ```javascript
-   const firebaseConfig = {
-     apiKey: "AIzaSy...",
-     authDomain: "my-auth-app.firebaseapp.com",
-     projectId: "my-auth-app",
-     storageBucket: "my-auth-app.appspot.com",
-     messagingSenderId: "123456789",
-     appId: "1:123456..."
-   };
-   ```
-6. এই config টা তোমার project এর `src/firebase/firebase.config.js` file এ paste করো
-7. **"Continue to console"** click করো
-
-### Step 3: Authentication Enable করা
-1. Left sidebar থেকে **"Build"** → **"Authentication"** এ click করো
-2. **"Get started"** button click করো
-3. **"Sign-in method"** tab এ যাও
-
-### Step 4: Email/Password Provider Enable করা
-1. **"Email/Password"** এ click করো
-2. **"Enable"** toggle ON করো
-3. **"Save"** click করো
-4. ✅ Done! Email/Password login ready
-
-### Step 5: Google Provider Enable করা
-1. **"Add new provider"** click করো
-2. **"Google"** select করো
-3. **"Enable"** toggle ON করো
-4. **Project support email** select করো (তোমার Gmail)
-5. **"Save"** click করো
-6. ✅ Done! Google login ready
-
-### Step 6: GitHub Provider Enable করা (একটু extra step আছে)
-
-#### 6a: GitHub এ OAuth App create করো
-1. যাও: **https://github.com/settings/developers**
-2. **"OAuth Apps"** tab → **"New OAuth App"** click করো
-3. Form পূরণ করো:
-   - **Application name:** `My Firebase Auth App`
-   - **Homepage URL:** `http://localhost:5173`
-   - **Authorization callback URL:** Firebase Console থেকে copy করো (Step 6b তে পাবে)
-4. **"Register application"** click করো
-5. 🎯 **Client ID** copy করো
-6. **"Generate a new client secret"** click করো → **Client Secret** copy করো
-
-#### 6b: Firebase Console এ GitHub setup
-1. Firebase Console → Authentication → Sign-in method
-2. **"Add new provider"** → **"GitHub"** select করো
-3. **"Enable"** toggle ON করো
-4. **Client ID** paste করো (GitHub থেকে copy করা)
-5. **Client Secret** paste করো
-6. 🎯 **Authorization callback URL** টা copy করো (এটা GitHub OAuth App এ paste করতে হবে)
-7. GitHub এ ফিরে যাও → OAuth App edit করো → **Authorization callback URL** paste করো
-8. Firebase Console এ **"Save"** click করো
-9. ✅ Done! GitHub login ready
+**Read smarter. Study deeper.**  
+PaperZen is a full-stack Progressive Web App (PWA) for Android and web that splits text-based PDFs into word-balanced daily study plans, generates study notes and MCQ quizzes locally in pure JavaScript (no external LLM API key required), tracks completion streaks, and delivers scheduled Web Push reminders.
 
 ---
 
-## 📌 Part 2: Project Structure (ফাইলের গঠন)
+## Features
 
-```
-firebase-auth-basic/
+- **Unified Authentication:** Email/password (bcrypt + JWT) and Firebase OAuth (Google/GitHub) synced to MongoDB (`/api/users/sync`) with a single JWT session.
+- **Smart PDF Study Planner:** Extracts text page-by-page (`pdf-parse`), rejects scanned/image-only PDFs, and balances daily portions by word count across your target days.
+- **Zero-Key Local Study Notes & Quizzes:** Generates summaries, key points, important terms, review questions, and fill-in-the-blank MCQ quizzes directly in Node.js (`backend/services/aiService.js`) with no external AI billing or API key required.
+- **Progress, Streak & Rebalancing:** Tracks completion percentage and timezone-aware daily streaks (`luxon`), with one-click schedule rebalancing (`POST /api/plans/:id/redistribute`) for unfinished portions.
+- **Scheduled Web Push Reminders & Android PWA:** Supports multiple daily reminder slots plus a custom time picker, local 1-minute scheduler + `/api/cron/send-due` endpoint, offline shell caching (`public/sw.js`), and Android Chrome `beforeinstallprompt` install support.
+
+---
+
+## Tech Stack
+
+- **Frontend:** React 19, Vite, React Router DOM, Firebase Auth
+- **Backend:** Express 5, Mongoose / MongoDB Atlas, Multer (10 MB memory upload), `pdf-parse`, Zod, Luxon, `web-push`, Helmet, CORS, `express-rate-limit`
+- **PWA & Deploy:** Web App Manifest + Service Worker (`public/manifest.webmanifest`, `public/sw.js`), single-origin production serving via `backend/server.js`, `render.yaml`, and `vercel.json`
+
+---
+
+## Project Structure
+
+```text
+Paperzen/
+├── api/
+│   └── index.js                  # Vercel serverless Express entry
+├── backend/
+│   ├── config/db.js              # Idempotent MongoDB Atlas connection
+│   ├── controllers/
+│   │   ├── authController.js     # Register, login, JWT signing
+│   │   ├── dayController.js      # Day detail, quiz, mark-done, retry notes
+│   │   └── planController.js     # PDF upload, plan CRUD, redistribute
+│   ├── middleware/
+│   │   ├── authMiddleware.js     # Bearer JWT verification
+│   │   ├── schemas.js            # Zod request schemas
+│   │   ├── upload.js             # Multer PDF upload (10 MB max)
+│   │   └── validate.js           # Zod validation middleware
+│   ├── models/                   # User, Plan, DailyPortion, Quiz, PushSubscription
+│   ├── routes/                   # authRoutes, userRoutes, planRoutes, dayRoutes, pushRoutes, cronRoutes
+│   ├── services/
+│   │   ├── aiService.js          # Local extractive note & MCQ quiz generator
+│   │   ├── pdfService.js         # Page-wise PDF text extraction
+│   │   ├── plannerService.js     # Word-count-based day splitter
+│   │   └── pushService.js        # VAPID Web Push delivery
+│   ├── utils/streak.js           # Percent & timezone-aware streak helpers
+│   └── server.js                 # Express app, local minute scheduler, static dist serving
+├── public/
+│   ├── manifest.webmanifest      # PWA manifest
+│   ├── sw.js                     # Offline cache + Android push & notificationclick handlers
+│   ├── offline.html              # Offline fallback page
+│   ├── icon-192.png
+│   └── icon-512.png
 ├── src/
-│   ├── components/
-│   │   ├── Home.jsx          ← Home page (Profile dekhabe)
-│   │   ├── Login.jsx         ← Login form (Email, Google, GitHub)
-│   │   ├── Navbar.jsx        ← Navigation bar
-│   │   └── Register.jsx      ← Registration form
-│   ├── firebase/
-│   │   └── firebase.config.js ← Firebase configuration
-│   ├── providers/
-│   │   └── AuthProvider.jsx   ← Auth Context (Main Brain!)
-│   ├── App.jsx               ← Routing setup
-│   ├── main.jsx              ← Entry point (AuthProvider wrap)
-│   └── index.css             ← Basic styling
+│   ├── api/api.js                # Frontend HTTP client
+│   ├── components/               # Home, Navbar, Register
+│   ├── firebase/firebase.config.js
+│   ├── pages/                    # Login, Dashboard, CreatePlan, PlanDetail, DayStudy, StudyDashboard
+│   ├── providers/                # AuthProvider + auth-context
+│   ├── utils/                    # push.js, installPrompt.js
+│   ├── App.jsx
+│   ├── index.css
+│   └── main.jsx
 ├── package.json
-└── README.md (this file)
+├── render.yaml
+├── vercel.json
+└── vite.config.js
 ```
 
 ---
 
-## 📌 Part 3: Code Flow বোঝা (কিভাবে কাজ করে)
+## Environment Variables
 
-### 🔄 Overall Flow:
-```
-main.jsx
-  └── AuthProvider (Context - sob auth logic ekhane)
-        └── App.jsx (BrowserRouter - Routing)
-              ├── Navbar (conditional: logged in / logged out)
-              └── Routes
-                    ├── "/" → Home.jsx
-                    ├── "/login" → Login.jsx
-                    └── "/register" → Register.jsx
-```
+Create a `.env` file in the project root:
 
-### 📝 Registration Flow:
-```
-User fills form → handleRegister() → createUserWithEmailAndPassword(auth, email, password)
-  → Firebase e account create hoy → onAuthStateChanged trigger hoy → user state update
+```env
+PORT=5000
+MONGODB_URI=your_mongodb_atlas_connection_string
+JWT_SECRET=your_long_random_jwt_secret
+JWT_EXPIRES_IN=7d
+
+VAPID_PUBLIC=your_vapid_public_key
+VAPID_PRIVATE=your_vapid_private_key
+VAPID_EMAIL=mailto:admin@paperzen.app
+CRON_SECRET=your_random_cron_secret
 ```
 
-### 🔑 Login Flow (Email/Password):
-```
-User fills form → handleLogin() → signInWithEmailAndPassword(auth, email, password)
-  → Firebase verify kore → onAuthStateChanged trigger → user state update → navigate("/")
-```
-
-### 🔵 Google/GitHub Login Flow:
-```
-User clicks button → signInWithPopup(auth, provider)
-  → Popup opens → User selects account → Firebase verify → onAuthStateChanged → navigate("/")
-```
-
-### 🚪 Logout Flow:
-```
-User clicks Logout → signOut(auth) → onAuthStateChanged trigger → user = null → UI update
-```
-
----
-
-## 📌 Part 4: Key Concepts (মূল ধারণা)
-
-### 1. Context API কেন ব্যবহার করছি?
-- Authentication data (user info) পুরো app এ দরকার
-- Props drilling (parent→child→grandchild) avoid করার জন্য
-- একবার AuthProvider এ define করলে, যেকোনো component এ `useContext(AuthContext)` দিয়ে access পাওয়া যায়
-
-### 2. onAuthStateChanged কি?
-- এটা Firebase এর একটা **observer/listener**
-- এটা continuously monitor করে user logged in আছে কিনা
-- Page refresh করলেও user logged in থাকে (Firebase নিজেই manage করে)
-- যখনই auth state change হয় (login/logout), callback function trigger হয়
-
-### 3. signInWithPopup কি?
-- এটা একটা popup window open করে
-- User সেখানে Google/GitHub account select করে
-- Firebase বাকি সব handle করে (token, verification)
-- Return এ user object আসে
-
-### 4. Loading State কেন?
-- Firebase check করতে একটু সময় লাগে user logged in কিনা
-- ঐ সময়টায় loading=true রাখি
-- না করলে, page load হওয়ার সময় একটু flicker দেখাবে
-
----
-
-## 📌 Part 5: Run করার নিয়ম
+Generate fresh VAPID keys if needed:
 
 ```bash
-# Terminal এ:
-npm run dev
+npx web-push generate-vapid-keys
 ```
 
-Browser এ যাও: **http://localhost:5173**
+---
+
+## Local Development
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Run both Vite frontend (`http://localhost:5173`) and Express backend (`http://localhost:5000`) together:
+
+```bash
+npm run start:all
+```
+
+Other useful scripts:
+
+```bash
+npm run dev      # Vite dev server only (proxies /api -> localhost:5000)
+npm run server   # Express backend with nodemon
+npm run build    # Production frontend build into dist/
+npm start        # Production single-origin server (serves dist/ + /api/*)
+npm run lint     # ESLint check
+```
 
 ---
 
-## 📌 Part 6: Common Errors & Solutions
+## API Endpoints
 
-| Error | Solution |
-|-------|----------|
-| `auth/email-already-in-use` | এই email দিয়ে আগেই account আছে |
-| `auth/wrong-password` | Password ভুল দিয়েছো |
-| `auth/user-not-found` | এই email দিয়ে কোনো account নেই |
-| `auth/popup-closed-by-user` | User popup বন্ধ করে দিয়েছে |
-| `auth/invalid-api-key` | Firebase config এর API key ভুল |
-| GitHub login not working | Callback URL ঠিকমত set হয়নি |
+| Group | Method & Path | Auth | Description |
+|---|---|---|---|
+| **Health** | `GET /api/health` | Public | Server health check |
+| **Auth** | `POST /api/auth/register` | Public | Register user & return JWT |
+| **Auth** | `POST /api/auth/login` | Public | Login user & return JWT (rate-limited) |
+| **Users** | `POST /api/users/sync` | Public | Sync Firebase/OAuth user & return JWT |
+| **Users** | `GET /api/users/me` | JWT | Get current user profile |
+| **Plans** | `POST /api/plans` | JWT | Upload PDF (`file` or `pdf`) & create study plan |
+| **Plans** | `GET /api/plans` | JWT | List user's plans with `progressPercent` |
+| **Plans** | `GET /api/plans/:id` | JWT | Get single plan + `dailyPortions` + `progress` |
+| **Plans** | `GET /api/plans/:id/days` | JWT | List daily portions for a plan |
+| **Plans** | `GET /api/plans/:id/today` | JWT | Get today's portion in plan timezone |
+| **Plans** | `PATCH /api/plans/:id` | JWT | Update plan settings |
+| **Plans** | `POST /api/plans/:id/redistribute` | JWT | Rebalance remaining undone pages from today |
+| **Plans** | `DELETE /api/plans/:id` | JWT | Delete plan and all daily portions |
+| **Days** | `GET /api/days/:id` | JWT | Get day portion, notes, and quiz |
+| **Days** | `PATCH /api/days/:id` | JWT | Update day notes, time, or status |
+| **Days** | `POST /api/days/:id/done` | JWT | Mark day done & return updated `percent` + `streak` |
+| **Days** | `POST /api/days/:id/generate-notes` | JWT | Generate/regenerate notes for a day portion |
+| **Push** | `GET /api/push/vapid-public-key` | Public | Fetch VAPID public key |
+| **Push** | `POST /api/push/subscribe` | JWT | Save browser push subscription |
+| **Push** | `DELETE /api/push/unsubscribe` | JWT | Remove push subscription |
+| **Cron** | `POST /api/cron/send-due` | `x-cron-secret` | Trigger due push notifications |
 
 ---
 
-## ⚠️ Important Notes:
-1. **firebase.config.js** এ তোমার নিজের config values বসাও (Firebase Console থেকে)
-2. **GitHub login** এর জন্য GitHub OAuth App আলাদা করে create করতে হবে
-3. Password minimum **6 characters** হতে হবে (Firebase requirement)
-4. `.env` file এ config রাখা best practice (production এর জন্য)
+## Production Deployment (Android PWA)
+
+### Option A: Render (Recommended — 10 MB PDFs + exact 1-minute scheduler)
+1. Push this repository to GitHub.
+2. Create a new **Blueprint** or **Web Service** on Render using [render.yaml](render.yaml):
+   - **Build Command:** `npm ci && npm run build`
+   - **Start Command:** `npm start`
+3. Set `MONGODB_URI`, `VAPID_PUBLIC`, and `VAPID_PRIVATE` in Render environment variables (`JWT_SECRET` and `CRON_SECRET` auto-generate).
+4. *(Optional if using Render free tier where idle instances sleep)*: schedule a free 1-minute job on `cron-job.org` to `POST https://<your-app>.onrender.com/api/cron/send-due` with header `x-cron-secret: <CRON_SECRET>`.
+
+### Option B: Vercel
+1. Link the project to Vercel using [vercel.json](vercel.json) and [api/index.js](api/index.js).
+2. Add the same environment variables in Vercel Project Settings. *(Note: Vercel Serverless Functions cap request payloads at 4.5 MB.)*
+
+### Post-Deploy Checklist for Android Users
+- **Firebase Console → Authentication → Settings → Authorized domains:** Add your live HTTPS domain so Google/GitHub login works.
+- **MongoDB Atlas → Network Access:** Allow `0.0.0.0/0` (or your host's outbound IPs).
+- Open the live HTTPS URL in **Chrome for Android**, tap **Install App** (or Chrome menu → *Install app*), and tap **Allow** when prompted for Notifications.

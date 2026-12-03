@@ -37,11 +37,15 @@ export const loginUser = (email, password) =>
     body: JSON.stringify({ email, password }),
   }).then(handleRes);
 
-export const syncFirebaseUser = (firebaseToken) =>
+export const syncFirebaseUser = (user) =>
   fetch(`${BASE}/users/sync`, {
     method: "POST",
     headers: headers(),
-    body: JSON.stringify({ firebaseToken }),
+    body: JSON.stringify({
+      uid: user.uid,
+      email: user.email,
+      name: user.displayName || user.email.split("@")[0],
+    }),
   }).then(handleRes);
 
 // ── Plans ───────────────────────────────────────────────────
@@ -51,12 +55,32 @@ export const getPlans = () =>
 export const getPlan = (id) =>
   fetch(`${BASE}/plans/${id}`, { headers: headers() }).then(handleRes);
 
-export const createPlan = (formData) =>
-  fetch(`${BASE}/plans`, {
+export const createPlan = (payload) => {
+  const isFormData = payload instanceof FormData;
+  return fetch(`${BASE}/plans`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${getToken()}` }, // no Content-Type – multipart
-    body: formData,
+    headers: isFormData
+      ? { Authorization: `Bearer ${getToken()}` }
+      : headers(),
+    body: isFormData ? payload : JSON.stringify(payload),
   }).then(handleRes);
+};
+
+export const updatePlan = (id, updates) =>
+  fetch(`${BASE}/plans/${id}`, {
+    method: "PATCH",
+    headers: headers(),
+    body: JSON.stringify(updates),
+  }).then(handleRes);
+
+export const redistributePlan = (id) =>
+  fetch(`${BASE}/plans/${id}/redistribute`, {
+    method: "POST",
+    headers: headers(),
+  }).then(handleRes);
+
+export const getTodayPortion = (id) =>
+  fetch(`${BASE}/plans/${id}/today`, { headers: headers() }).then(handleRes);
 
 export const deletePlan = (id) =>
   fetch(`${BASE}/plans/${id}`, {
@@ -71,8 +95,17 @@ export const getDaysForPlan = (planId) =>
 export const getDay = (dayId) =>
   fetch(`${BASE}/days/${dayId}`, { headers: headers() }).then(handleRes);
 
-export const markDayDone = (dayId) =>
+export const markDayDone = (dayId, durationMinutes) =>
   fetch(`${BASE}/days/${dayId}/done`, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify(
+      durationMinutes !== undefined ? { durationMinutes } : {}
+    ),
+  }).then(handleRes);
+
+export const retryDayNotes = (dayId) =>
+  fetch(`${BASE}/days/${dayId}/generate-notes`, {
     method: "POST",
     headers: headers(),
   }).then(handleRes);
@@ -86,4 +119,11 @@ export const subscribePush = (subscription) =>
     method: "POST",
     headers: headers(),
     body: JSON.stringify(subscription),
+  }).then(handleRes);
+
+export const unsubscribePush = (endpoint) =>
+  fetch(`${BASE}/push/unsubscribe`, {
+    method: "DELETE",
+    headers: headers(),
+    body: JSON.stringify({ endpoint }),
   }).then(handleRes);

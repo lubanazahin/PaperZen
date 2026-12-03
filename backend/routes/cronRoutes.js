@@ -22,78 +22,97 @@ const verifyCronSecret = (req, res, next) => {
 };
 
 /**
+ * Checks all active plans and sends push notifications for any plan whose
+ * configured notifyTime or studyTimes matches the current minute (in plan timezone).
+ */
+export const runDueNotifications = async () => {
+  const activePlans = await Plan.find({ status: "active" });
+
+  let sent = 0;
+  let skipped = 0;
+
+  await Promise.all(
+    activePlans.map(async (plan) => {
+      try {
+        const tz = plan.timezone || "Asia/Dhaka";
+        const now = DateTime.now().setZone(tz);
+        const currentHHMM = now.toFormat("HH:mm");
+        const currentMinuteKey = now.toFormat("yyyy-MM-dd HH:mm");
+
+        // Match either any configured studyTimes slot or the primary notifyTime
+        const targetTimes = new Set(
+          plan.studyTimes?.length > 0
+            ? plan.studyTimes
+                .map((s) => (s.time || "").slice(0, 5))
+                .filter(Boolean)
+            : [(plan.notifyTime || "08:30").slice(0, 5)]
+        );
+
+        if (!targetTimes.has(currentHHMM)) {
+          skipped++;
+          return;
+        }
+
+        // Find today's earliest undone portion
+        const portion = await DailyPortion.findOne({
+          planId: plan._id,
+          status: { $ne: "completed" },
+          date: {
+            $gte: new Date(now.startOf("day").toISO()),
+            $lte: new Date(now.endOf("day").toISO()),
+          },
+        }).sort({ dayNumber: 1 });
+
+        if (!portion) {
+          skipped++;
+          return;
+        }
+
+        // Dedup within the same minute so multiple daily slots (e.g. AM + PM) can both fire
+        if (portion.notifiedAt) {
+          const lastNotifiedKey = DateTime.fromJSDate(new Date(portion.notifiedAt), {
+            zone: tz,
+          }).toFormat("yyyy-MM-dd HH:mm");
+          if (lastNotifiedKey === currentMinuteKey) {
+            skipped++;
+            return;
+          }
+        }
+
+        const user = await User.findById(plan.userId).select("name");
+        const shortBody = plan.lowTimeMode
+          ? `Today: pages ${portion.pageStart}–${portion.pageEnd} (${
+              portion.pageEnd - portion.pageStart + 1
+            } pages)`
+          : `📖 Time to study "${plan.title}"! Today: pages ${portion.pageStart}–${portion.pageEnd}.`;
+
+        await sendToUser(plan.userId, {
+          title: `PaperZen Reminder${user ? ` for ${user.name}` : ""}`,
+          body: shortBody,
+          url: `/days/${portion._id}`,
+        });
+
+        portion.notifiedAt = new Date();
+        await portion.save();
+
+        sent++;
+      } catch (err) {
+        console.error(`Cron error for plan ${plan._id}:`, err.message);
+      }
+    })
+  );
+
+  return { sent, skipped };
+};
+
+/**
  * POST /api/cron/send-due
  * Called by cron-job.org every minute with header: x-cron-secret: <value>
- *
- * Logic:
- * 1. Load all active plans.
- * 2. For each plan, check if current time (in plan timezone) matches notifyTime (HH:MM).
- * 3. Find today's undone DailyPortion with notifiedAt = null.
- * 4. Send push notification and set notifiedAt = now (dedup guard).
  */
-router.post("/send-due", verifyCronSecret, async (req, res, next) => {
+router.post("/send-due", verifyCronSecret, async (_req, res, next) => {
   try {
-    const activePlans = await Plan.find({ status: "active" });
-
-    let sent = 0;
-    let skipped = 0;
-
-    await Promise.all(
-      activePlans.map(async (plan) => {
-        try {
-          const tz = plan.timezone || "Asia/Dhaka";
-          const now = DateTime.now().setZone(tz);
-          const currentHHMM = now.toFormat("HH:mm");
-          const planNotifyTime = (plan.notifyTime || "08:30").slice(0, 5);
-
-          // Only send if current minute matches the plan's notify time
-          if (currentHHMM !== planNotifyTime) {
-            skipped++;
-            return;
-          }
-
-          // Find today's undone portion that hasn't been notified yet
-          const portion = await DailyPortion.findOne({
-            planId: plan._id,
-            status: { $ne: "completed" },
-            notifiedAt: null,
-            date: {
-              $gte: new Date(now.startOf("day").toISO()),
-              $lte: new Date(now.endOf("day").toISO()),
-            },
-          });
-
-          if (!portion) {
-            skipped++;
-            return;
-          }
-
-          // Build notification payload
-          const user = await User.findById(plan.userId).select("name");
-          const shortBody = plan.lowTimeMode
-            ? `Today: pages ${portion.pageStart}–${portion.pageEnd} (${
-                portion.pageEnd - portion.pageStart + 1
-              } pages)`
-            : `📖 Time to study "${plan.title}"! Today: pages ${portion.pageStart}–${portion.pageEnd}.`;
-
-          await sendToUser(plan.userId, {
-            title: `PaperZen Reminder${user ? ` for ${user.name}` : ""}`,
-            body: shortBody,
-            url: `/days/${portion._id}`,
-          });
-
-          // Mark as notified so we don't send again this minute
-          portion.notifiedAt = new Date();
-          await portion.save();
-
-          sent++;
-        } catch (err) {
-          console.error(`Cron error for plan ${plan._id}:`, err.message);
-        }
-      })
-    );
-
-    res.status(200).json({ message: "Cron job completed", sent, skipped });
+    const result = await runDueNotifications();
+    res.status(200).json({ message: "Cron job completed", ...result });
   } catch (error) {
     next(error);
   }

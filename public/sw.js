@@ -1,4 +1,4 @@
-const VERSION = "paperzen-auth-v1";
+const VERSION = "paperzen-auth-v5";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 const SHELL_URLS = [
@@ -18,24 +18,37 @@ async function precacheShell() {
   );
 }
 
+async function cacheIfPossible(cache, request, response) {
+  if (!response.ok || response.type !== "basic") return;
+  try {
+    await cache.put(request, response.clone());
+  } catch {
+    return;
+  }
+}
+
+async function htmlFallback() {
+  const cachedShell =
+    (await caches.match("/index.html")) ?? (await caches.match("/"));
+  if (cachedShell) return cachedShell;
+  const offline = await caches.match("/offline.html");
+  if (offline) return offline;
+  return new Response("<!doctype html><title>Offline</title><p>You are offline.</p>", {
+    status: 200,
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  });
+}
+
 async function networkFirst(request) {
   const cache = await caches.open(SHELL_CACHE);
   try {
     const response = await fetch(request);
-    if (response.ok && response.type === "basic") {
-      await cache.put(request, response.clone());
-    }
+    await cacheIfPossible(cache, request, response);
     return response;
   } catch {
-    const cached = await cache.match(request);
-    if (cached) return cached;
-    const fallback = await caches.match("/offline.html");
     return (
-      fallback ??
-      new Response("You are offline.", {
-        status: 503,
-        headers: { "Content-Type": "text/plain; charset=utf-8" },
-      })
+      (await cache.match(request)) ??
+      (await htmlFallback())
     );
   }
 }
@@ -46,12 +59,13 @@ async function cacheFirst(request) {
   if (cached) return cached;
   try {
     const response = await fetch(request);
-    if (response.ok && response.type === "basic") {
-      await cache.put(request, response.clone());
-    }
+    await cacheIfPossible(cache, request, response);
     return response;
   } catch {
-    return Response.error();
+    return new Response("", {
+      status: 504,
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+    });
   }
 }
 
@@ -86,6 +100,17 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  if (
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/@") ||
+    url.pathname.startsWith("/src/") ||
+    url.pathname.startsWith("/node_modules/") ||
+    url.pathname === "/login" ||
+    url.pathname === "/register"
+  ) {
+    return;
+  }
+
   if (request.mode === "navigate") {
     event.respondWith(networkFirst(request));
     return;
@@ -103,7 +128,13 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(request).catch(async () => {
       const cached = await caches.match(request);
-      return cached ?? Response.error();
+      return (
+        cached ??
+        new Response(JSON.stringify({ message: "You are offline." }), {
+          status: 503,
+          headers: { "Content-Type": "application/json" },
+        })
+      );
     }),
   );
 });
@@ -124,6 +155,8 @@ self.addEventListener("push", (event) => {
       icon: payload.icon || "/icon-192.png",
       badge: "/icon-192.png",
       tag: payload.tag || "paperzen-reminder",
+      renotify: true,
+      vibrate: [150, 75, 150],
       data: { url: payload.url || "/" },
     }),
   );
@@ -135,5 +168,21 @@ self.addEventListener("notificationclick", (event) => {
     event.notification.data?.url || "/",
     self.location.origin,
   ).href;
-  event.waitUntil(self.clients.openWindow(target));
+
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: "window", includeUncontrolled: true })
+      .then(async (clientList) => {
+        for (const client of clientList) {
+          if ("focus" in client) {
+            await client.focus();
+            if ("navigate" in client && client.url !== target) {
+              await client.navigate(target).catch(() => {});
+            }
+            return;
+          }
+        }
+        return self.clients.openWindow(target);
+      }),
+  );
 });

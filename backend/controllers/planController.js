@@ -106,9 +106,16 @@ export const createPlan = async (req, res, next) => {
     }
 
     const effectiveDays = dayChunks.length;
-    const start = new Date(startDate);
-    const end = new Date(start);
-    end.setDate(end.getDate() + effectiveDays - 1);
+    const tz = timezone || "Asia/Dhaka";
+    const parsedStart = DateTime.fromISO(String(startDate).slice(0, 10), { zone: tz });
+    const baseStart = (parsedStart.isValid ? parsedStart : DateTime.now().setZone(tz)).set({
+      hour: 12,
+      minute: 0,
+      second: 0,
+      millisecond: 0,
+    });
+    const start = baseStart.toJSDate();
+    const end = baseStart.plus({ days: effectiveDays - 1 }).toJSDate();
 
     createdPlan = await Plan.create({
       userId,
@@ -119,7 +126,7 @@ export const createPlan = async (req, res, next) => {
       startDate: start,
       endDate: end,
       notifyTime: notifyTime || "08:30",
-      timezone: timezone || "Asia/Dhaka",
+      timezone: tz,
       lowTimeMode: Boolean(lowTimeMode === true || lowTimeMode === "true"),
       studyTimes,
       status: "active",
@@ -129,8 +136,7 @@ export const createPlan = async (req, res, next) => {
       studyTimes.length > 0 ? studyTimes[0].time : notifyTime || "08:30";
 
     const portions = dayChunks.map((chunk, index) => {
-      const portionDate = new Date(start);
-      portionDate.setDate(portionDate.getDate() + index);
+      const portionDate = baseStart.plus({ days: index }).toJSDate();
 
       return {
         planId: createdPlan._id,
@@ -145,12 +151,16 @@ export const createPlan = async (req, res, next) => {
       };
     });
 
-    const dailyPortions = await DailyPortion.insertMany(portions);
+    await DailyPortion.insertMany(portions);
 
-    // Trigger AI note generation in the background without blocking response
+    // Generate smart study notes locally right away (no external API needed)
     if (req.file) {
-      generateNotesForPlanInBackground(createdPlan._id);
+      await generateNotesForPlanInBackground(createdPlan._id);
     }
+
+    const dailyPortions = await DailyPortion.find({ planId: createdPlan._id }).sort({
+      dayNumber: 1,
+    });
 
     res.status(201).json({
       message: "Plan created with daily portions",
@@ -347,6 +357,8 @@ export const redistributePlan = async (req, res, next) => {
     });
 
     await DailyPortion.insertMany(newPortionsData);
+
+    await generateNotesForPlanInBackground(plan._id);
 
     plan.daysToFinish = donePortions.length + newPortionsData.length;
     await plan.save();
