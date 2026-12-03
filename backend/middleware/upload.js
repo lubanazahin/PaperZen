@@ -5,7 +5,11 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 const storage = multer.memoryStorage();
 
 const fileFilter = (_req, file, cb) => {
-  if (file.mimetype === "application/pdf") {
+  const isPdfMime =
+    file.mimetype === "application/pdf" || file.mimetype === "application/x-pdf";
+  const isPdfExt = file.originalname?.toLowerCase().endsWith(".pdf");
+
+  if (isPdfMime || isPdfExt) {
     cb(null, true);
   } else {
     const err = new Error("Only PDF files are allowed");
@@ -21,12 +25,18 @@ const upload = multer({
 });
 
 /**
- * Middleware for single PDF upload on field name "file".
+ * Middleware for single PDF upload on field name "file" (or "pdf").
  * Wraps multer to return clean 400 JSON errors for size/type issues.
  */
 export const uploadPdf = (req, res, next) => {
-  upload.single("file")(req, res, (err) => {
-    if (!err) return next();
+  upload.fields([
+    { name: "file", maxCount: 1 },
+    { name: "pdf", maxCount: 1 },
+  ])(req, res, (err) => {
+    if (!err) {
+      req.file = req.files?.file?.[0] || req.files?.pdf?.[0] || undefined;
+      return next();
+    }
 
     if (err instanceof multer.MulterError) {
       if (err.code === "LIMIT_FILE_SIZE") {

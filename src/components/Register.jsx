@@ -54,7 +54,7 @@ const Register = () => {
           <input className="form-input" name="password" type="password" placeholder="Min 6 characters" required />
 
           <button className="btn btn-primary btn-full" type="submit" disabled={loading}>
-            {loading ? "Creating account…" : "Create Account"}
+            {loading ? "Creating account..." : "Create Account"}
           </button>
         </form>
 

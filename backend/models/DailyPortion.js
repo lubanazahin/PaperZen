@@ -32,6 +32,10 @@ const dailyPortionSchema = new mongoose.Schema(
       enum: ["pending", "ready", "failed"],
       default: "pending",
     },
+    notesError: {
+      type: String,
+      default: "",
+    },
     scheduledTime: {
       type: String, // e.g. "09:00"
       default: null,

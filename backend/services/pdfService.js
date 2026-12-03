@@ -1,6 +1,25 @@
-import { PDFParse } from "pdf-parse";
-
 const MIN_WORDS_PER_PAGE_THRESHOLD = 10;
+
+const ensurePdfGlobals = () => {
+  if (typeof globalThis.DOMMatrix === "undefined") {
+    globalThis.DOMMatrix = class DOMMatrix {
+      constructor() {
+        this.a = 1;
+        this.b = 0;
+        this.c = 0;
+        this.d = 1;
+        this.e = 0;
+        this.f = 0;
+      }
+    };
+  }
+  if (typeof globalThis.ImageData === "undefined") {
+    globalThis.ImageData = class ImageData {};
+  }
+  if (typeof globalThis.Path2D === "undefined") {
+    globalThis.Path2D = class Path2D {};
+  }
+};
 
 /**
  * Extracts text page-by-page from a PDF buffer.
@@ -10,6 +29,8 @@ const MIN_WORDS_PER_PAGE_THRESHOLD = 10;
  * @returns {Promise<Array<{ page: number, text: string }>>}
  */
 export const extractPages = async (buffer) => {
+  ensurePdfGlobals();
+  const { PDFParse } = await import("pdf-parse");
   const parser = new PDFParse({ data: buffer });
 
   try {

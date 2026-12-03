@@ -1,0 +1,291 @@
+/* ============================================================
+   Standalone PaperZen StudyDashboard — Monochrome Black & White
+   ============================================================ */
+
+.pz-sd-canvas {
+  color-scheme: dark;
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  background: #000000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top) + 24px) 16px calc(env(safe-area-inset-bottom) + 24px);
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: #FFFFFF;
+}
+
+.pz-sd-card {
+  width: 100%;
+  max-width: 760px;
+  background: #0A0A0A;
+  border: 1px solid #262626;
+  border-radius: 16px;
+  padding: 28px;
+}
+
+/* ── Top Progress Header ──────────────────────────────────── */
+.pz-sd-progress-header {
+  margin-bottom: 24px;
+}
+
+.pz-sd-progress-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: #FFFFFF;
+  margin-bottom: 10px;
+}
+
+.pz-sd-progress-track {
+  width: 100%;
+  height: 8px;
+  background: #1F1F1F;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.pz-sd-progress-fill {
+  height: 100%;
+  background: #FFFFFF;
+  border-radius: 9999px;
+  transition: width 0.3s ease;
+}
+
+/* ── Main 2-Column Split Grid ─────────────────────────────── */
+.pz-sd-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: stretch;
+}
+
+.pz-sd-col-left {
+  padding-right: 24px;
+  border-right: 1px solid #262626;
+  display: flex;
+  flex-direction: column;
+}
+
+.pz-sd-col-right {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Left Column: Study Notes ─────────────────────────────── */
+.pz-sd-section-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #FFFFFF;
+  padding-bottom: 10px;
+  margin: 0 0 16px;
+  border-bottom: 1px solid #262626;
+}
+
+.pz-sd-note-box {
+  border: 1px solid #262626;
+  border-radius: 12px;
+  padding: 16px;
+  background: #111111;
+}
+
+.pz-sd-note-box + .pz-sd-note-box {
+  margin-top: 14px;
+}
+
+.pz-sd-note-heading {
+  font-size: 14px;
+  font-weight: 700;
+  color: #FFFFFF;
+  margin: 0 0 10px;
+}
+
+.pz-sd-note-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pz-sd-note-list li {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #BDBDBD;
+}
+
+/* ── Right Column: Quick Quiz ─────────────────────────────── */
+.pz-sd-quiz-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #262626;
+}
+
+.pz-sd-quiz-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #FFFFFF;
+  margin: 0;
+}
+
+.pz-sd-reset-btn {
+  background: transparent;
+  border: 1px solid #262626;
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-family: inherit;
+  color: #8A8A8A;
+  cursor: pointer;
+}
+
+.pz-sd-reset-btn:hover {
+  color: #FFFFFF;
+  border-color: #FFFFFF;
+}
+
+.pz-sd-question {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #FFFFFF;
+  margin: 0 0 16px;
+}
+
+.pz-sd-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.pz-sd-pill {
+  width: 100%;
+  padding: 11px 18px;
+  border-radius: 999px;
+  background: #000000;
+  border: 1px solid #2E2E2E;
+  color: #E5E5E5;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.pz-sd-pill:hover {
+  background: #141414;
+  border-color: #525252;
+  color: #FFFFFF;
+}
+
+.pz-sd-pill--selected {
+  background: #1A1A1A;
+  border: 1.5px solid #FFFFFF;
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.pz-sd-pill--selected:hover {
+  background: #1A1A1A;
+  border-color: #FFFFFF;
+}
+
+.pz-sd-feedback {
+  font-size: 12.5px;
+  line-height: 1.4;
+  border-radius: 8px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+}
+
+.pz-sd-feedback--correct {
+  background: #FFFFFF;
+  border: 1px solid #FFFFFF;
+  color: #000000;
+  font-weight: 600;
+}
+
+.pz-sd-feedback--wrong {
+  background: #141414;
+  border: 1px solid #525252;
+  color: #D4D4D4;
+}
+
+.pz-sd-submit {
+  margin-top: auto;
+  width: 100%;
+  height: 44px;
+  background: #FFFFFF;
+  color: #000000;
+  border: 1px solid #FFFFFF;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s, opacity 0.15s;
+}
+
+.pz-sd-submit:hover:not(:disabled) {
+  background: #E5E5E5;
+  border-color: #E5E5E5;
+}
+
+.pz-sd-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Bottom Footer ────────────────────────────────────────── */
+.pz-sd-footer {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #262626;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pz-sd-footer-brand {
+  font-size: 14px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.pz-sd-footer-links {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.pz-sd-footer-link {
+  font-size: 12px;
+  color: #8A8A8A;
+  text-decoration: none;
+}
+
+.pz-sd-footer-link:hover {
+  color: #FFFFFF;
+  text-decoration: underline;
+}
+
+@media (max-width: 680px) {
+  .pz-sd-card {
+    padding: 20px;
+  }
+  .pz-sd-grid {
+    grid-template-columns: 1fr;
+  }
+  .pz-sd-col-left {
+    padding-right: 0;
+    padding-bottom: 20px;
+    border-right: none;
+    border-bottom: 1px solid #262626;
+  }
+}

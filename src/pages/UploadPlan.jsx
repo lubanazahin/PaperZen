@@ -14,6 +14,7 @@ const UploadPlan = () => {
   const [timezone, setTimezone] = useState(
     Intl.DateTimeFormat().resolvedOptions().timeZone
   );
+  const [lowTimeMode, setLowTimeMode] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -25,12 +26,13 @@ const UploadPlan = () => {
     setError("");
     try {
       const form = new FormData();
-      form.append("pdf", file);
+      form.append("file", file);
       form.append("title", title || file.name.replace(".pdf", ""));
       form.append("daysToFinish", days);
       form.append("notifyTime", notifyTime);
       form.append("timezone", timezone);
-      form.append("startDate", new Date().toISOString().slice(0, 10)); // today
+      form.append("lowTimeMode", String(lowTimeMode));
+      form.append("startDate", new Date().toLocaleDateString("en-CA")); // local YYYY-MM-DD
 
       const data = await createPlan(form);
       navigate(`/plans/${data.plan._id}`);
@@ -120,6 +122,19 @@ const UploadPlan = () => {
           value={timezone}
           onChange={(e) => setTimezone(e.target.value)}
         />
+
+        {/* Low-time mode */}
+        <label
+          className="form-label"
+          style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer" }}
+        >
+          <input
+            type="checkbox"
+            checked={lowTimeMode}
+            onChange={(e) => setLowTimeMode(e.target.checked)}
+          />
+          Short reminder mode (compact notifications)
+        </label>
 
         <button className="btn btn-primary btn-full" type="submit" disabled={loading}>
           {loading ? "Creating plan…" : "Create Study Plan"}

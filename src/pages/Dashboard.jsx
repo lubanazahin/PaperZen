@@ -1,14 +1,25 @@
 // ============================================================
-// Dashboard – lists all study plans for the logged-in user
+// Dashboard – lists all study plans + push reminder controls
 // ============================================================
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getPlans, deletePlan } from "../api/api";
+import {
+  isPushSupported,
+  getExistingPushSubscription,
+  enablePushNotifications,
+  disablePushNotifications,
+} from "../utils/push";
+import { useAndroidInstall } from "../utils/installPrompt";
 
 const Dashboard = () => {
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [pushSupported] = useState(() => isPushSupported());
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const { canInstall, promptInstall } = useAndroidInstall();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -26,10 +37,35 @@ const Dashboard = () => {
         setLoading(false);
       });
 
+    if (pushSupported) {
+      getExistingPushSubscription()
+        .then((sub) => {
+          if (active) setPushEnabled(Boolean(sub));
+        })
+        .catch(() => {});
+    }
+
     return () => {
       active = false;
     };
-  }, []);
+  }, [pushSupported]);
+
+  const handleTogglePush = async () => {
+    setPushBusy(true);
+    try {
+      if (pushEnabled) {
+        await disablePushNotifications();
+        setPushEnabled(false);
+      } else {
+        await enablePushNotifications();
+        setPushEnabled(true);
+      }
+    } catch (e) {
+      alert(e.message);
+    } finally {
+      setPushBusy(false);
+    }
+  };
 
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this plan?")) return;
@@ -46,20 +82,41 @@ const Dashboard = () => {
   return (
     <div className="page">
       <div className="page-header">
-        <h1>📚 My Study Plans</h1>
-        <button className="btn btn-primary" onClick={() => navigate("/upload")}>
-          + New Plan
-        </button>
+        <h1>My Study Plans</h1>
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+          {canInstall && (
+            <button className="btn btn-sm btn-outline" onClick={promptInstall}>
+              Install App
+            </button>
+          )}
+          {pushSupported && (
+            <button
+              className={`btn btn-sm ${
+                pushEnabled ? "btn-outline" : "btn-ghost"
+              }`}
+              onClick={handleTogglePush}
+              disabled={pushBusy}
+            >
+              {pushBusy
+                ? "Updating..."
+                : pushEnabled
+                ? "Reminders On"
+                : "Enable Reminders"}
+            </button>
+          )}
+          <button className="btn btn-primary" onClick={() => navigate("/create-plan")}>
+            New Plan
+          </button>
+        </div>
       </div>
 
       {error && <p className="error-box">{error}</p>}
 
       {plans.length === 0 ? (
         <div className="empty-state">
-          <div className="empty-icon">📄</div>
           <h3>No plans yet</h3>
           <p>Upload a PDF to create your first study plan.</p>
-          <button className="btn btn-primary" onClick={() => navigate("/upload")}>
+          <button className="btn btn-primary" onClick={() => navigate("/create-plan")}>
             Upload PDF
           </button>
         </div>
@@ -70,8 +127,8 @@ const Dashboard = () => {
               <div className="plan-card-body">
                 <h3 className="plan-title">{plan.title}</h3>
                 <div className="plan-meta">
-                  <span>📅 {plan.daysToFinish} days</span>
-                  <span>📄 {plan.totalPages} pages</span>
+                  <span>{plan.daysToFinish} days</span>
+                  <span>{plan.totalPages} pages</span>
                   <span
                     className={`badge ${
                       plan.status === "completed"
@@ -85,7 +142,6 @@ const Dashboard = () => {
                   </span>
                 </div>
 
-                {/* Progress bar */}
                 <div className="progress-track">
                   <div
                     className="progress-fill"
