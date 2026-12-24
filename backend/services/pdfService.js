@@ -1,15 +1,47 @@
-import { PDFParse } from "pdf-parse";
-
 const MIN_WORDS_PER_PAGE_THRESHOLD = 10;
+
+function ensurePdfGlobals() {
+  if (typeof globalThis.DOMMatrix === "undefined") {
+    globalThis.DOMMatrix = class DOMMatrix {
+      constructor() {
+        this.a = 1;
+        this.b = 0;
+        this.c = 0;
+        this.d = 1;
+        this.e = 0;
+        this.f = 0;
+      }
+      multiply() { return new globalThis.DOMMatrix(); }
+      inverse() { return new globalThis.DOMMatrix(); }
+      translate() { return new globalThis.DOMMatrix(); }
+      scale() { return new globalThis.DOMMatrix(); }
+      transformPoint(p = { x: 0, y: 0 }) { return p; }
+    };
+  }
+  if (typeof globalThis.Path2D === "undefined") {
+    globalThis.Path2D = class Path2D {};
+  }
+  if (typeof globalThis.ImageData === "undefined") {
+    globalThis.ImageData = class ImageData {
+      constructor(width = 0, height = 0) {
+        this.width = width;
+        this.height = height;
+        this.data = new Uint8ClampedArray(width * height * 4);
+      }
+    };
+  }
+}
 
 /**
  * Extracts text page-by-page from a PDF buffer.
- * Throws a 400 error if the PDF appears to be scanned (no selectable text).
+ * Lazy-loads pdf-parse after polyfilling DOMMatrix for Vercel serverless.
  *
  * @param {Buffer} buffer
  * @returns {Promise<Array<{ page: number, text: string }>>}
  */
 export const extractPages = async (buffer) => {
+  ensurePdfGlobals();
+  const { PDFParse } = await import("pdf-parse");
   const parser = new PDFParse({ data: buffer });
 
   try {
