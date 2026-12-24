@@ -1,10 +1,7 @@
 import DailyPortion from "../models/DailyPortion.js";
 import Quiz from "../models/Quiz.js";
 import { getOwnedPlan } from "./planController.js";
-import {
-  generateFinalRecapAndQuiz,
-  generateNote,
-} from "../services/aiService.js";
+import { generateFinalRecapAndQuiz } from "../services/aiService.js";
 import { calculatePercent, calculateStreak } from "../utils/streak.js";
 
 // GET /api/days/:id — get single day portion (+ final day recap/quiz if last day)
@@ -17,70 +14,32 @@ export const getDayById = async (req, res, next) => {
 
     const plan = await getOwnedPlan(portion.planId, req.user.id);
 
-    // Auto-generate local notes if pending or previously failed
-    if (portion.notesStatus !== "ready" && portion.extractedText) {
-      const generated = await generateNote(portion.extractedText);
-      portion.notes = {
-        ...portion.notes.toObject(),
-        summary: generated.summary,
-        keyPoints: generated.keyPoints,
-        terms: generated.terms,
-        questions: generated.questions,
-      };
-      portion.notesStatus = "ready";
-      portion.notesError = "";
-      await portion.save();
-    }
-
     let finalRecap = null;
-    let practiceQuiz = [];
-
     if (portion.dayNumber === plan.daysToFinish) {
       const existingQuiz = await Quiz.findOne({ portionId: portion._id });
-      if (existingQuiz && existingQuiz.questions?.length > 0) {
+      if (existingQuiz) {
         finalRecap = { quiz: existingQuiz };
-      } else {
+      } else if (process.env.LLM_API_KEY) {
         const allPortions = await DailyPortion.find({ planId: plan._id }).sort({
           dayNumber: 1,
         });
-        // Ensure all portions have local notes ready before building final quiz
-        for (const p of allPortions) {
-          if (p.notesStatus !== "ready" && p.extractedText) {
-            const g = await generateNote(p.extractedText);
-            p.notes = {
-              ...p.notes.toObject(),
-              summary: g.summary,
-              keyPoints: g.keyPoints,
-              terms: g.terms,
-              questions: g.questions,
-            };
-            p.notesStatus = "ready";
-            p.notesError = "";
-            await p.save();
-          }
-        }
         const allKeyPoints = allPortions.flatMap(
           (p) => p.notes?.keyPoints || []
         );
-        const generated = await generateFinalRecapAndQuiz(allKeyPoints);
-        const quiz = existingQuiz
-          ? await Quiz.findByIdAndUpdate(
-              existingQuiz._id,
-              { questions: generated.questions },
-              { new: true }
-            )
-          : await Quiz.create({
-              portionId: portion._id,
-              questions: generated.questions,
-            });
-        finalRecap = { recap: generated.recap, quiz };
+        try {
+          const generated = await generateFinalRecapAndQuiz(allKeyPoints);
+          const quiz = await Quiz.create({
+            portionId: portion._id,
+            questions: generated.questions,
+          });
+          finalRecap = { recap: generated.recap, quiz };
+        } catch (err) {
+          console.error("Final recap generation failed:", err.message);
+        }
       }
-    } else if (portion.notes?.keyPoints?.length > 0) {
-      const dayQuiz = await generateFinalRecapAndQuiz(portion.notes.keyPoints);
-      practiceQuiz = dayQuiz.questions;
     }
 
-    res.status(200).json({ day: portion, finalRecap, practiceQuiz });
+    res.status(200).json({ day: portion, finalRecap });
   } catch (error) {
     next(error);
   }
@@ -165,45 +124,6 @@ export const markDayDone = async (req, res, next) => {
       streak: progress.streak,
       progress,
     });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// POST /api/days/:id/generate-notes — retry or generate AI notes for one portion
-export const retryDayNotes = async (req, res, next) => {
-  try {
-    const portion = await DailyPortion.findById(req.params.id);
-    if (!portion) {
-      return res.status(404).json({ message: "Day portion not found" });
-    }
-
-    await getOwnedPlan(portion.planId, req.user.id);
-
-    if (!portion.extractedText) {
-      return res.status(400).json({ message: "No extracted text for this portion" });
-    }
-
-    try {
-      const generated = await generateNote(portion.extractedText);
-      portion.notes = {
-        ...portion.notes.toObject(),
-        summary: generated.summary,
-        keyPoints: generated.keyPoints,
-        terms: generated.terms,
-        questions: generated.questions,
-      };
-      portion.notesStatus = "ready";
-      portion.notesError = "";
-      await portion.save();
-
-      res.status(200).json({ message: "Notes generated", day: portion });
-    } catch (err) {
-      portion.notesStatus = "failed";
-      portion.notesError = err.message;
-      await portion.save();
-      res.status(502).json({ message: err.message, day: portion });
-    }
   } catch (error) {
     next(error);
   }

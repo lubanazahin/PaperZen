@@ -3,16 +3,19 @@
 // ============================================================
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useAuth } from "./providers/auth-context";
+import PwaInstallProvider from "./providers/PwaInstallProvider";
 
-import Navbar     from "./components/Navbar";
-import Home       from "./components/Home";
-import Login      from "./pages/Login";
-import Register   from "./components/Register";
-import Dashboard      from "./pages/Dashboard";
-import CreatePlan     from "./pages/CreatePlan";
-import PlanDetail     from "./pages/PlanDetail";
-import DayStudy       from "./pages/DayStudy";
-import StudyDashboard from "./pages/StudyDashboard";
+import Navbar          from "./components/Navbar";
+import BottomNav       from "./components/BottomNav";
+import InstallAppModal from "./components/InstallAppModal";
+import Home            from "./components/Home";
+import Login           from "./components/Login";
+import Register        from "./components/Register";
+import Dashboard       from "./pages/Dashboard";
+import UploadPlan      from "./pages/UploadPlan";
+import PlanDetail      from "./pages/PlanDetail";
+import DayStudy        from "./pages/DayStudy";
+import DemoStudy       from "./pages/DemoStudy";
 
 // ── Guard: redirect to /login if not authenticated ──────────
 const Private = ({ children }) => {
@@ -23,28 +26,31 @@ const Private = ({ children }) => {
 
 function App() {
   return (
-    <BrowserRouter>
-      <Navbar />
+    <PwaInstallProvider>
+      <BrowserRouter>
+        <Navbar />
 
-      <Routes>
-        {/* Public */}
-        <Route path="/"          element={<Home />} />
-        <Route path="/login"     element={<Login />} />
-        <Route path="/register"  element={<Register />} />
-        <Route path="/study"     element={<StudyDashboard />} />
-        <Route path="/study/:id" element={<StudyDashboard />} />
+        <Routes>
+          {/* Public */}
+          <Route path="/"          element={<Home />} />
+          <Route path="/demo"      element={<DemoStudy />} />
+          <Route path="/login"     element={<Login />} />
+          <Route path="/register"  element={<Register />} />
 
-        {/* Protected */}
-        <Route path="/dashboard"   element={<Private><Dashboard /></Private>} />
-        <Route path="/create-plan" element={<Private><CreatePlan /></Private>} />
-        <Route path="/upload"      element={<Private><CreatePlan /></Private>} />
-        <Route path="/plans/:id"   element={<Private><PlanDetail /></Private>} />
-        <Route path="/days/:id"  element={<Private><DayStudy /></Private>} />
+          {/* Protected */}
+          <Route path="/dashboard" element={<Private><Dashboard /></Private>} />
+          <Route path="/upload"    element={<Private><UploadPlan /></Private>} />
+          <Route path="/plans/:id" element={<Private><PlanDetail /></Private>} />
+          <Route path="/days/:id"  element={<Private><DayStudy /></Private>} />
 
-        {/* Fallback */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </BrowserRouter>
+          {/* Fallback */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+
+        <BottomNav />
+        <InstallAppModal />
+      </BrowserRouter>
+    </PwaInstallProvider>
   );
 }
 
