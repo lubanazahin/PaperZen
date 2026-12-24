@@ -37,11 +37,11 @@ export const loginUser = (email, password) =>
     body: JSON.stringify({ email, password }),
   }).then(handleRes);
 
-export const syncFirebaseUser = (firebaseToken) =>
+export const syncFirebaseUser = ({ uid, email, name, firebaseToken }) =>
   fetch(`${BASE}/users/sync`, {
     method: "POST",
     headers: headers(),
-    body: JSON.stringify({ firebaseToken }),
+    body: JSON.stringify({ uid, email, name, firebaseToken }),
   }).then(handleRes);
 
 // ── Plans ───────────────────────────────────────────────────

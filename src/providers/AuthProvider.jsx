@@ -29,18 +29,25 @@ const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   // ── Sync firebase user → backend JWT ──────────────────────
-  const _syncToken = async (fbUser) => {
-    try {
-      const firebaseToken = await fbUser.getIdToken();
-      const data = await syncFirebaseUser(firebaseToken);
-      if (data?.token) {
-        saveToken(data.token);
-        localStorage.setItem("pz_auth_mode", "firebase");
-        setToken(data.token);
-      }
-    } catch (e) {
-      console.warn("Backend sync failed:", e.message);
+  const _syncToken = async (fbUser, fallbackName) => {
+    const firebaseToken = await fbUser.getIdToken();
+    const uid = fbUser.uid;
+    const email = fbUser.email;
+    const name =
+      fbUser.displayName ||
+      fallbackName ||
+      email?.split("@")[0] ||
+      "PaperZen User";
+
+    const data = await syncFirebaseUser({ uid, email, name, firebaseToken });
+    if (!data?.token) {
+      throw new Error("Could not sync Firebase account with backend.");
     }
+    saveToken(data.token);
+    localStorage.setItem("pz_auth_mode", "firebase");
+    setToken(data.token);
+    setUser(fbUser);
+    return data;
   };
 
   // ── Email register (backend + Firebase) ────────────────────
