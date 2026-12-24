@@ -18,13 +18,23 @@ try {
 
 const app = express();
 
+// Trust Vercel / reverse-proxy headers (required for express-rate-limit)
+app.set("trust proxy", 1);
+
 // Security & parsing middleware
 app.use(helmet());
 app.use(cors());
 app.use(express.json());
 
-// Connect to MongoDB
-connectDB();
+// Ensure MongoDB connection is ready before handling API requests
+app.use(async (_req, _res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
 
 // Routes
 app.use("/api/auth", authRoutes);
@@ -35,6 +45,9 @@ app.use("/api/push", pushRoutes);
 app.use("/api/cron", cronRoutes);
 
 // Health check
+app.get("/api/health", (_req, res) => {
+  res.json({ ok: true, message: "PaperZen API is running 🚀" });
+});
 app.get("/", (_req, res) => {
   res.json({ message: "PaperZen API is running 🚀" });
 });
@@ -48,7 +61,11 @@ app.use((err, _req, res, _next) => {
   });
 });
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`🚀 Server is running on port ${PORT}`);
-});
+if (!process.env.VERCEL) {
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () => {
+    console.log(`🚀 Server is running on port ${PORT}`);
+  });
+}
+
+export default app;

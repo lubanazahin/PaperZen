@@ -6,7 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../providers/auth-context";
 
 const Login = () => {
-  const { signInUser, signInWithGoogle, signInWithGithub } = useAuth();
+  const { signInUser, signInWithGoogle } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -57,9 +57,6 @@ const Login = () => {
 
         <button className="btn btn-outline btn-full" onClick={handleOAuth(signInWithGoogle)}>
           Continue with Google
-        </button>
-        <button className="btn btn-outline btn-full" style={{ marginTop: "8px" }} onClick={handleOAuth(signInWithGithub)}>
-          Continue with GitHub
         </button>
 
         <p className="auth-footer">
